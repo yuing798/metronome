@@ -1,0 +1,182 @@
+#pragma once
+#include "constants.h"
+#include "juce_audio_basics/juce_audio_basics.h"
+#include "juce_audio_processors/juce_audio_processors.h"
+#include "juce_core/juce_core.h"
+#include "juce_events/juce_events.h"
+#include "juce_graphics/juce_graphics.h"
+#include "juce_gui_basics/juce_gui_basics.h"
+#include <atomic>
+#include <memory>
+#include <string>
+#include <vector>
+#include "UISet.h"
+
+//节拍器的遗留问题：1.试听功能未开发;2.音色包未做调整;3.未开发自定义拍号功能;4.未添加移调器
+
+class metronomeMachineProcessor{
+
+private:
+    
+    int sampleReadIndex{0};//这个变量需要和上一个变量区分，
+    // 因为一个音色文件的采样点总数一般不会占满一个拍子，这个音色文件播放完成就没有节拍器的声音了，等到下一个拍子开始再播放节拍器声音
+    double samplesCount{0.0};//这个和atomicSamplesCount的区别是这个变量一直更新，下面那个变量只有当采样点计算积累到一定值后才更新
+    
+    std::vector<int> metronomeTimeSigVector;//节拍器拍号状态，比如四四拍就存储{2,0,1,0},八六拍就存储{2,0,0,1,0,0}
+
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedBpm,smoothedGainDB;
+    //音色切换和拍号调整在节拍器停止后才设置，所以没必要使用平滑
+
+    int stressID{1};
+    int secondStressID{1};
+    int lightID{1};
+    int preTimeSigID{1};
+
+    bool isPlayTone{true};
+
+    double currentSampleRate{defaultSampleRate};
+    int numChannels{2};
+    float currentGain{1.0f};
+    int currentToneIndex{2};//第一拍一定是强音
+    int currentToneLength;
+    
+    struct ToneBuffer{
+        juce::AudioBuffer<float> buffer;
+        double sampleRate{defaultSampleRate};
+    };
+
+    std::vector<std::unique_ptr<ToneBuffer>> presetTonesLibrary;//保存所有解析完成的预设音色
+    std::vector<ToneBuffer*> toneVector{3};//这个是选择好了的强音次强音弱音音色
+    juce::AudioProcessorValueTreeState& apvts;//apvts都是设置在全局中的,所以processor和editor都要使用引用
+
+public:
+    std::atomic<bool> isOpen{false};
+    std::atomic<bool> isSetup{false};
+    std::atomic<int> currentBeat{-1};//记录现在在哪一个节拍(最大数值为metronomeTimeSig.size() - 1)
+    //-1表示暂停状态
+    std::atomic<int> atomicSamplesCount{0};//节拍器的计数器(记录样本数)
+    //最大值为sampleRate * 60 / BPM - 1,也就是等到下一拍开始时，这个变量需要归零
+    //这个是用来通信绘图的
+    double& getSamplesCount(){return samplesCount;}
+    double getSampleRate() const{return currentSampleRate;}
+    //	这个节拍器中不做juce::FileChooser（文件选择），用户只允许通过comboBox选择程序中的预设音色
+    void registerAudioFile();//将**所有音色**注册到程序中
+    void resetMetronome();//重置节拍器状态(在手动暂停和进入节拍器设置页面调用)
+    void beginMetronome();//开始调用节拍器(在点击播放按钮时调用)
+
+    void updateTimeSigID(int id);//根据拍号的ID进行更新
+    static void createParameterLayout(std::vector<std::unique_ptr<juce::RangedAudioParameter>>& parameters);
+    //将apvts控制的参数进行全局注册
+    void syncParametersFromAPVTS();
+    //在每个音频块中调用，将音频线程参数和apvts同步
+    void prepareToPlay(double targetSampleRate,int targetChannels);//音色文件的采样率和通道数都可能和实际音频流不同，需要根据实际音频流状态进行更新
+    void produceMetronome(juce::AudioBuffer<float>& buffer);//音频线程调用，正式启用节拍器，返回一个增益值大小，直接加在原始音频流上面
+
+    explicit metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts);
+    ~metronomeMachineProcessor() = default;
+};
+
+class metronomeMachineEditor; // 前向声明
+
+class BeatBlock : public juce::Component, public juce::Timer{//节拍器进度条需要有自己的一套计时器逻辑
+private:
+
+    int numBeats{4};
+
+    metronomeMachineProcessor& processor;
+    metronomeMachineEditor& editor;
+    float brightness{1.0f};//拍子颜色的亮度,1.0表示和原始亮度相同
+
+    
+public:
+    int& getNumBeats(){return numBeats;}
+    void resized() override;//组件布局(已完成)
+    void paint(juce::Graphics& g) override;//绘制颜色(已完成)
+    void timerCallback() override;
+    std::vector<juce::Rectangle<float>> beatRects;
+
+    explicit BeatBlock(metronomeMachineProcessor& p, metronomeMachineEditor& e);
+    ~BeatBlock() = default;
+
+};
+
+class MetronomeSetupBlock : public juce::Component{//节拍器的设置界面
+private:
+    juce::AudioProcessorValueTreeState& apvts;
+
+    juce::TextButton returnButton{U("返回")};
+
+    juce::ComboBox stressComboBox;
+    juce::ComboBox secondStressBox;
+    juce::ComboBox lightBox;
+    juce::ComboBox timeSigBox;
+
+    YLabel stressLabel;
+    YLabel secondStressLabel;
+    YLabel lightLabel;
+    YLabel timeSigLabel;
+
+    juce::TextButton stressTryListenButton{U("试听")};
+    juce::TextButton secondStressTryListenButton{U("试听")};
+    juce::TextButton lightTryListenButton{U("试听")};//试听按钮
+
+    std::unique_ptr<ComboBoxAttachment> stressAttachment;
+    std::unique_ptr<ComboBoxAttachment> secondStressAttachment;
+    std::unique_ptr<ComboBoxAttachment> lightAttachment;
+    std::unique_ptr<ComboBoxAttachment> timeSigAttachment;
+public:
+    void resized() override;
+    juce::TextButton& getReturnButton(){return returnButton;}
+    juce::ComboBox& getTimeSigBox(){return timeSigBox;}
+    
+    explicit MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts);
+    ~MetronomeSetupBlock() = default;
+};
+
+class metronomeMachineEditor : public juce::Component
+{
+private:
+
+    PlayStopButton openCloseButton;//打开应用时节拍器必定关闭，不用参与apvts管理
+
+
+    juce::TextButton setupButton{"metronome setup"};
+
+    YLabel gainDBLabel;//节拍器自己管理的增益（不和实际音频流音量同步）
+
+    YSlider gainDBSlider;
+    YSlider bpmSlider;
+
+    std::unique_ptr<SliderAttachment> gainDBAttachment;
+    std::unique_ptr<SliderAttachment> bpmAttachment;
+
+    juce::Rectangle<int> beatRect;//节拍器进度条(这个指的是那个完整的进度条)
+    juce::Rectangle<int> openCloseRect;
+    juce::Rectangle<int> bpmRect;//bpm调节滑块矩形
+    juce::Rectangle<int> setupRect;
+    juce::Rectangle<int> gainDBRect;//节拍器内置音量调节
+
+    
+    juce::AudioProcessorValueTreeState& apvts;
+    metronomeMachineProcessor& processor;
+    BeatBlock mBeatBlock;
+    MetronomeSetupBlock mMetronomeSetupBlock;
+
+public:
+
+    void resized() override;//组件布局(已完成)
+    void paint(juce::Graphics& g) override;//(已完成)
+    void setup(bool setupState);//进入节拍器设置页面（点击打开一个新页面）
+    // （设置音色和拍号），进入设置页面时节拍器自动停止（这个时候全部音频停止）
+
+    void updateBeatBlockState();//根据选择的小节内拍子数重新进行节拍器进度条矩形的布局
+
+    //得到一个拍子的间隔样本数，交由beatBLock类调用进行绘图
+    int getBeatInterval();
+    void resetMetronome();
+    explicit metronomeMachineEditor(metronomeMachineProcessor& p, juce::AudioProcessorValueTreeState& apvts);
+    ~metronomeMachineEditor() = default;
+
+};
+
+
