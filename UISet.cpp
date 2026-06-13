@@ -3,7 +3,9 @@
 #include "juce_graphics/juce_graphics.h"
 #include "juce_gui_basics/juce_gui_basics.h"
 
-void yLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
+YColor ycolor;
+
+void YLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
                     float sliderPosProportional, float rotaryStartAngle, float rotaryEndAngle,
                     juce::Slider& slider)
 {
@@ -98,7 +100,7 @@ void yLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width,
     g.strokePath (pointer, juce::PathStrokeType (1.0f));
 }
 
-void yLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
+void YLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
     float sliderPos, float minSliderPos, float maxSliderPos,
     const juce::Slider::SliderStyle style, juce::Slider& slider)
 {
@@ -126,10 +128,10 @@ void yLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width,
         -half_pi
     );
     background.closeSubPath();
-    g.setColour(ycolor.drakGrey);
+    g.setColour(ycolor.midGrey);
     g.fillPath(background);
-    g.setColour(ycolor.black);
-    g.strokePath(background, PathStrokeType(2.0f));
+    // g.setColour(ycolor.black);
+    // g.strokePath(background, PathStrokeType(2.0f));
 
     float arcBeginY = sliderPos + radius;//圆弧的y轴起点，在边框上
 
@@ -161,7 +163,7 @@ void yLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width,
         );
         hadWalkedPath.closeSubPath();
     }
-    g.setColour(ycolor.shallowGrey);
+    g.setColour(ycolor.drakGrey);
     g.fillPath(hadWalkedPath);
 }
 

@@ -1,5 +1,6 @@
 #include "metronome.h"
 #include "BinaryData.h"
+#include "UISet.h"
 #include "constants.h"
 #include "juce_audio_basics/juce_audio_basics.h"
 #include "juce_audio_formats/juce_audio_formats.h"
@@ -23,16 +24,19 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
 {
     addAndMakeVisible(openCloseButton);
     addAndMakeVisible(bpmSlider);
-    addAndMakeVisible(gainDBSlider);
-    addAndMakeVisible(gainDBLabel);
+    addAndMakeVisible(bpmLabel);
+    addAndMakeVisible(pitchShiftLabel);
+    addAndMakeVisible(pitchShiftSlider);
+    addAndMakeVisible(volumeSlider);
+    addAndMakeVisible(volumeLabel);
     addAndMakeVisible(setupButton);
     addAndMakeVisible(mBeatBlock);
     mMetronomeSetupBlock.setVisible(false);
     addChildComponent(mMetronomeSetupBlock);
 
-    gainDBSlider.setTextValueSuffix("dB");
-
-    gainDBLabel.setText("volume", juce::dontSendNotification);
+    volumeLabel.setText("volume", juce::dontSendNotification);
+    pitchShiftLabel.setText("pitchShift",juce::dontSendNotification);
+    bpmLabel.setText("bpm", juce::dontSendNotification);
 
     openCloseButton.onClick = [this] {
         auto isOpenState = openCloseButton.getToggleState();
@@ -66,7 +70,7 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
     gainDBAttachment = std::make_unique<SliderAttachment>(
         apvts,
         MetronomeGainId,
-        gainDBSlider
+        volumeSlider
     );
 
     pitchShiftAttachment = std::make_unique<SliderAttachment>(
@@ -113,26 +117,39 @@ void metronomeMachineEditor::resized(){
     auto local = getLocalBounds();
     auto width = local.getWidth();
     auto height = local.getHeight();
+    auto sliderHeight = height * 0.6667f;
 
-    beatRect.setBounds(10,10,600,60);
-    openCloseRect.setBounds(620,10,60,60);
-    bpmRect.setBounds(10,100,600,50);
-    setupRect.setBounds(10,200,100,50);
-    gainDBRect.setBounds(620,100,60,150);
+    setupRect = local;
 
-    openCloseButton.setBounds(openCloseRect);
-    bpmSlider.setBounds(bpmRect);
-    setupButton.setBounds(setupRect);
+    auto sliderRect = local.removeFromTop(sliderHeight);//上面三分之二为滑块区
 
-    auto gainDBLabelRect = gainDBRect.removeFromBottom(30);
-    //这个函数的意思是取得原来的rect的下面30像素的区域，此时原来的rect大小也会改变，也就是删除这30的区域剩下的矩形
+    juce::Rectangle<float> pitchShiftRect;
+    juce::Rectangle<float> bpmRect;
+    juce::Rectangle<float> volumeRect;
 
-    gainDBLabel.setBounds(gainDBLabelRect);
-    gainDBSlider.setBounds(gainDBRect);
+    auto slideLength = width / 7.0f;//每次切下来七分之一的长度
+    sliderRect.removeFromLeft(slideLength);
+    pitchShiftRect = sliderRect.removeFromLeft(slideLength).toFloat();
+    sliderRect.removeFromLeft(slideLength);
+    bpmRect = sliderRect.removeFromLeft(slideLength).toFloat();
+    sliderRect.removeFromLeft(slideLength);
+    volumeRect = sliderRect.removeFromLeft(slideLength).toFloat();
 
-    mBeatBlock.setBounds(beatRect);
+    volumeLabel.setBounds(volumeRect.removeFromBottom(40.0f).reduced(5.0f).toNearestInt());
+    bpmLabel.setBounds(bpmRect.removeFromBottom(40.0f).reduced(5.0f).toNearestInt());
+    pitchShiftLabel.setBounds(pitchShiftRect.removeFromBottom(40.0f).reduced(5.0f).toNearestInt());
 
-    mMetronomeSetupBlock.setBounds(local);
+    pitchShiftSlider.setBounds(pitchShiftRect.toNearestInt());
+    bpmSlider.setBounds(bpmRect.toNearestInt());
+    volumeSlider.setBounds(volumeRect.toNearestInt());
+
+    auto openAndProcessBarRectHeight = (height - sliderHeight) * 0.5f;
+    auto openAndProcessBarRect = local.removeFromTop(openAndProcessBarRectHeight);
+    openAndProcessBarRect.removeFromLeft(slideLength);
+    openCloseButton.setBounds(openAndProcessBarRect.removeFromLeft(openAndProcessBarRectHeight).reduced(8.0f));
+    beatRect = openAndProcessBarRect.removeFromLeft(500.0f).reduced(8.0f);
+
+    setupButton.setBounds(10,height - 50,100,40);
     
 }
 
@@ -140,11 +157,9 @@ void metronomeMachineEditor::paint(juce::Graphics& g){
 
     auto local = getLocalBounds();
 
-    juce::Colour color = juce::Colour::fromString("#ffcecacd");
-    g.setColour(color);
+    g.setColour(ycolor.shallowGrey);
     // g.setColour(juce::Colours::white);
     g.fillRect(local);
-
 
 }
 
@@ -153,8 +168,11 @@ void metronomeMachineEditor::setup(bool setupState){
     //设置界面其他的组件都变成不可见
     openCloseButton.setVisible(!setupState);
     bpmSlider.setVisible(!setupState);
-    gainDBSlider.setVisible(!setupState);
-    gainDBLabel.setVisible(!setupState);
+    bpmLabel.setVisible(!setupState);
+    pitchShiftLabel.setVisible(!setupState);
+    pitchShiftSlider.setVisible(!setupState);
+    volumeSlider.setVisible(!setupState);
+    volumeLabel.setVisible(!setupState);
     setupButton.setVisible(!setupState);
     mBeatBlock.setVisible(!setupState);
 

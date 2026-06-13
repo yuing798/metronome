@@ -11,11 +11,8 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (
     : AudioProcessorEditor (&p), processorRef (p),
     mMetronomeMachineEditor(p.getMetronome(), p.getAPVTS())
 {
-
+    setLookAndFeel(&myUIDIY);
     addAndMakeVisible(mMetronomeMachineEditor);
-
-    // 在父组件的构造函数中
-    getLookAndFeel().setColour (juce::ComboBox::textColourId, juce::Colours::white); 
 
     setSize (1000, 600);
     
@@ -23,15 +20,13 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (
 
 AudioPluginAudioProcessorEditor::~AudioPluginAudioProcessorEditor()
 {
+    setLookAndFeel(nullptr);
 }
 
 //==============================================================================
 void AudioPluginAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    // (Our component is opaque, so we must completely fill the background with a solid colour)
-    g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
 
-    
 }
 
 void AudioPluginAudioProcessorEditor::resized()

@@ -9,16 +9,18 @@
 
 struct YColor{
     juce::Colour black = juce::Colours::black;
-    juce::Colour shallowGrey = juce::Colour::fromString("#d2cfcfc3");
-    juce::Colour midGrey = juce::Colour::fromString("#d2cfcf92");
-    juce::Colour drakGrey = juce::Colour::fromString("#d2cfcf3c");
+    juce::Colour shallowGrey {0xfff0eded};//"#f0eded"
+    juce::Colour midGrey {0xff9c9999};//"#9c9999"
+    juce::Colour drakGrey {0xff5d5d5d};//"#5d5d5d"
     juce::Colour white = juce::Colours::white;
-    juce::Colour greyBlue = juce::Colour::fromString("#6e75ddd8");
-    juce::Colour greyGreen = juce::Colour::fromString("#33c5dec6");
-    
-}ycolor;
+    juce::Colour greyBlue {0xff6e75dd};//"#6e75dd"
+    juce::Colour greyGreen {0xff33c4de};//"#33c4de"
+    //注意juce的透明度要放在首位
+};
 
-struct yLookAndFeel : public juce::LookAndFeel_V4{
+extern YColor ycolor;
+
+struct YLookAndFeel : public juce::LookAndFeel_V4{
 
     //重写圆形旋钮外观
     void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
