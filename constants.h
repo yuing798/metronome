@@ -6,6 +6,7 @@
 static constexpr int bufferSize{ 1024 };
 static constexpr float two_pi{ 2.0f * 3.14159265358979323846f };
 static constexpr float pi{ 3.14159265358979323846f };
+static constexpr float half_pi{1.57079632679f};
 static constexpr float defaultSampleRate{ 44100.0f };
 static constexpr float Exp{2.718281828459f};
 
