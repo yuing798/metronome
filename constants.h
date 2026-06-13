@@ -17,6 +17,7 @@ static constexpr const char* MetronomeStressToneId = "metronomeStressTone";
 static constexpr const char* MetronomeSecondStressToneId = "metronomeSecondStressTone";
 static constexpr const char* MetronomeLightToneId{"metronomeLightTone"};
 static constexpr const char* MetronomeTimeSigId{"metronomeTimeSig"};
+static constexpr const char* MetronomePitchShifterId{"MetronomePitchShifterId"};
 
 static constexpr int beatBlockTimerMs{static_cast<int>(1.0f / 30.0f * 1000.0f)};//节拍器的进度条自带的计时器的响应周期，刷新频率为30Hz
 

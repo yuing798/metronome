@@ -30,8 +30,6 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
     mMetronomeSetupBlock.setVisible(false);
     addChildComponent(mMetronomeSetupBlock);
 
-    gainDBSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    gainDBSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 60, 30);
     gainDBSlider.setTextValueSuffix("dB");
 
     gainDBLabel.setText("volume", juce::dontSendNotification);
@@ -71,6 +69,12 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
         gainDBSlider
     );
 
+    pitchShiftAttachment = std::make_unique<SliderAttachment>(
+        apvts,
+        MetronomePitchShifterId,
+        pitchShiftSlider
+    );
+
     mMetronomeSetupBlock.getTimeSigBox().onChange = [this]{
         updateBeatBlockState();
     };
@@ -105,6 +109,11 @@ void metronomeMachineEditor::updateBeatBlockState(){
 
 
 void metronomeMachineEditor::resized(){
+
+    auto local = getLocalBounds();
+    auto width = local.getWidth();
+    auto height = local.getHeight();
+
     beatRect.setBounds(10,10,600,60);
     openCloseRect.setBounds(620,10,60,60);
     bpmRect.setBounds(10,100,600,50);
@@ -123,26 +132,18 @@ void metronomeMachineEditor::resized(){
 
     mBeatBlock.setBounds(beatRect);
 
-    mMetronomeSetupBlock.setBounds(getLocalBounds());//设置界面占据整个节拍器界面的大小
+    mMetronomeSetupBlock.setBounds(local);
     
 }
 
 void metronomeMachineEditor::paint(juce::Graphics& g){
 
-    //节拍器的总体区域
-    auto area = getLocalBounds().toFloat().reduced(1.0f);
-    
-    // 圆角半径
-    float cornerSize = 15.0f;
+    auto local = getLocalBounds();
 
-    // 2. 绘制填充背景（灰色）
-    g.setColour (juce::Colours::grey); 
-    g.fillRoundedRectangle (area, cornerSize);
-
-    // 3. 绘制外围轮廓线（黑色）
-    g.setColour (juce::Colours::black);
-    // 2.0f 是线条的宽度
-    g.drawRoundedRectangle (area, cornerSize, 2.0f);
+    juce::Colour color = juce::Colour::fromString("#ffcecacd");
+    g.setColour(color);
+    // g.setColour(juce::Colours::white);
+    g.fillRect(local);
 
 
 }

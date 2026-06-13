@@ -142,19 +142,24 @@ private:
 
     juce::TextButton setupButton{"metronome setup"};
 
-    YLabel gainDBLabel;//节拍器自己管理的增益（不和实际音频流音量同步）
+    YLabel gainDBLabel;
+    YLabel bpmLabel;
+    YLabel pitchShiftLabel;
 
-    YSlider gainDBSlider;
-    YSlider bpmSlider;
+    rotarySlider gainDBSlider;
+    rotarySlider bpmSlider;
+    rotarySlider pitchShiftSlider;
 
     std::unique_ptr<SliderAttachment> gainDBAttachment;
     std::unique_ptr<SliderAttachment> bpmAttachment;
+    std::unique_ptr<SliderAttachment> pitchShiftAttachment;
 
     juce::Rectangle<int> beatRect;//节拍器进度条(这个指的是那个完整的进度条)
     juce::Rectangle<int> openCloseRect;
     juce::Rectangle<int> bpmRect;//bpm调节滑块矩形
     juce::Rectangle<int> setupRect;
-    juce::Rectangle<int> gainDBRect;//节拍器内置音量调节
+    juce::Rectangle<int> gainDBRect;//节拍器音量调节
+    juce::Rectangle<int> pitchShiftRect;
 
     
     juce::AudioProcessorValueTreeState& apvts;

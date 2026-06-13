@@ -45,3 +45,9 @@ void PlayStopButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHigh
         g.strokePath (triangle, juce::PathStrokeType (lineThickness));
     }
 }
+
+rotarySlider::rotarySlider(){
+
+    setSliderStyle(juce::Slider::SliderStyle::RotaryHorizontalVerticalDrag);
+    setTextBoxStyle(juce::Slider::TextBoxBelow, false, 60, 30);
+}

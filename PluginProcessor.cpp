@@ -61,20 +61,19 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     auto numSamples = buffer.getNumSamples();
 
     juce::ScopedNoDenormals noDenormals;//我也不知道这一行是干嘛用的，反正不能删除
+    if(smoothedMetronomeVolume.getTargetValue() == 0.0f && smoothedMetronomeVolume.getCurrentValue() < 0.01f) return;
 
-    if(mMetronomeMachineProcessor.isOpen.load()){
-        mMetronomeMachineProcessor.produceMetronome(buffer);
-    }//节拍器在最后调用，防止和效果器的声音混合
+    mMetronomeMachineProcessor.produceMetronome(buffer);
 
-    if(mMetronomeMachineProcessor.isSetup.load()){
-        //在节拍器设置状态直接把整个音频流静音就可以了
-        smoothedMetronomeVolume.setTargetValue(0.0f);   
-    }else{
+    if(mMetronomeMachineProcessor.isOpen.load()){        
         smoothedMetronomeVolume.setTargetValue(1.0f);
+    }else{
+        smoothedMetronomeVolume.setTargetValue(0.0f);   
     }
+
     for(int index = 0;index < numSamples; index++){
         float currentVolume = smoothedMetronomeVolume.getNextValue();
-        for(int channel = 0; channel<buffer.getNumChannels(); channel++){
+        for(int channel = 0; channel < buffer.getNumChannels(); channel++){
             auto* channelData = buffer.getWritePointer(channel);
             channelData[index] *= currentVolume;
         }

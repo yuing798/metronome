@@ -52,10 +52,8 @@ public:
     juce::AudioProcessorValueTreeState& getAPVTS() { return apvts; }
     metronomeMachineProcessor& getMetronome() {return mMetronomeMachineProcessor;}
 
-    std::atomic<bool> isMidiTestOn{false};//用于测试 MIDI 声源的开关
-
 private:
-    //==============================================================================
+    
     double mCurrentSampleRate{defaultSampleRate}; //当前采样率
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
