@@ -5,6 +5,7 @@
 #include "juce_audio_basics/juce_audio_basics.h"
 #include "juce_audio_formats/juce_audio_formats.h"
 #include "juce_audio_processors/juce_audio_processors.h"
+#include "juce_audio_processors_headless/juce_audio_processors_headless.h"
 #include "juce_core/juce_core.h"
 #include "juce_core/system/juce_PlatformDefs.h"
 #include "juce_events/juce_events.h"
@@ -52,8 +53,8 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
 
     setupButton.onClick = [this]{       
         setup(true);
-        processor.isOpen.store(false);//进入设置界面节拍器强制停止，但是退出设置界面节拍器还是停止，除非手动开启
         openCloseButton.setToggleState(false,juce::dontSendNotification);
+        processor.isOpen.store(false);
         resetMetronome();
         processor.resetMetronome();
     };
@@ -177,7 +178,8 @@ void metronomeMachineEditor::setup(bool setupState){
     mBeatBlock.setVisible(!setupState);
 
     mMetronomeSetupBlock.setVisible(setupState);
-    processor.isSetup.store(setupState);
+
+    // processor.isOpen.store(!setupState);
 
 }
 
@@ -276,7 +278,7 @@ MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apv
     lightBox.setSelectedId(1);
 
     juce::StringArray timeSigNames{
-        "2/4","3/4","4/4","6/8"
+        "2/4","3/4","4/4","6/8",U("自定义")
     };
     for(int i = 0; i < timeSigNames.size(); i++){
         timeSigBox.addItem(timeSigNames[i], i + 1);
@@ -371,6 +373,7 @@ metronomeMachineProcessor::metronomeMachineProcessor(juce::AudioProcessorValueTr
 }
 
 void metronomeMachineProcessor::registerAudioFile(){
+
     juce::AudioFormatManager formatManager;//检查格式(.wav或者.mp3)
     formatManager.registerBasicFormats();
 
@@ -435,6 +438,13 @@ void metronomeMachineProcessor::createParameterLayout(std::vector<std::unique_pt
         0.0f
     ));
 
+    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(
+        MetronomePitchShifterId,
+        MetronomePitchShifterId,
+        juce::NormalisableRange<float>(-12.0f,12.0f,0.0f),
+        0.0f
+    ));
+
     parameters.push_back(std::make_unique<juce::AudioParameterChoice>(
         MetronomeStressToneId,
         MetronomeStressToneId,
@@ -462,7 +472,7 @@ void metronomeMachineProcessor::createParameterLayout(std::vector<std::unique_pt
     parameters.push_back(std::make_unique<juce::AudioParameterChoice>(
         MetronomeTimeSigId,
         MetronomeTimeSigId,
-        juce::StringArray{"2/4","3/4","4/4","6/8"},
+        juce::StringArray{"2/4","3/4","4/4","6/8",U("自定义")},
         2
     ));
 }
@@ -472,11 +482,10 @@ void metronomeMachineProcessor::prepareToPlay(double targetSampleRate,int target
     auto originSampleRate = presetTonesLibrary[0]->sampleRate;
     currentSampleRate = targetSampleRate;
     
-    
-
     smoothedBpm.reset(currentSampleRate,0.05);
     smoothedGainDB.reset(currentSampleRate,0.05);
-    
+    smoothedPitchShift.reset(currentSampleRate,0.05);
+    smoothedBypassGain.reset(currentSampleRate,0.05);
 
     for(auto& toneBuffer : presetTonesLibrary){
         if(originSampleRate != targetSampleRate){
@@ -486,17 +495,13 @@ void metronomeMachineProcessor::prepareToPlay(double targetSampleRate,int target
             toneBuffer->buffer = reSampling.processReSampling(toneBuffer->buffer);
         }
     }
-    toneVector[0] = presetTonesLibrary[apvts.getRawParameterValue(MetronomeLightToneId)->load()].get();
-    toneVector[1] = presetTonesLibrary[apvts.getRawParameterValue(MetronomeSecondStressToneId)->load()].get();
-    toneVector[2] = presetTonesLibrary[apvts.getRawParameterValue(MetronomeStressToneId)->load()].get();
-    updateTimeSigID(apvts.getRawParameterValue(MetronomeTimeSigId)->load());
 
+    syncParametersFromAPVTS();
     resetMetronome();
-    isSetup.store(false);
 
-    smoothedBpm.setCurrentAndTargetValue(apvts.getRawParameterValue(MetronomeBpmId)->load());
-    smoothedGainDB.setTargetValue(apvts.getRawParameterValue(MetronomeGainId)->load());
-    currentGain = juce::Decibels::decibelsToGain(apvts.getRawParameterValue(MetronomeGainId)->load());
+    timeSigID = apvts.getRawParameterValue(MetronomeTimeSigId)->load();
+    updateTimeSigID(timeSigID);
+
 }
 
 void metronomeMachineProcessor::resetMetronome(){
@@ -515,6 +520,7 @@ void metronomeMachineProcessor::beginMetronome(){
     sampleReadIndex = 0;
     currentToneLength = toneVector[currentToneIndex]->buffer.getNumSamples();
     currentToneIndex = 2;
+    isOpen.store(true);
 }
 
 void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffer){
@@ -523,10 +529,20 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
     
     syncParametersFromAPVTS();
 
+    if(isOpen.load()){
+        smoothedBypassGain.setTargetValue(0.0f);
+    }else{
+        smoothedBypassGain.setTargetValue(1.0f);
+    }
+
+    if(smoothedBypassGain.getTargetValue() == 1.0f && smoothedBypassGain.getCurrentValue() > 0.95f) return;
+
     for(int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++){
         float currentBpm = smoothedBpm.getNextValue();//现在的bpm大小
         float currentGainDB = smoothedGainDB.getNextValue();//现在的音量增益
         if(smoothedGainDB.isSmoothing()) currentGain = juce::Decibels::decibelsToGain(currentGainDB);//对数运算太伤cpu性能了
+        float currentBypassGain = smoothedBypassGain.getNextValue();
+
         int currentBeatIndex = currentBeat.load();//现在在第几拍
         
         //计算每一拍的起点相互间隔了多少个样本
@@ -560,7 +576,8 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
         }
         for(int channel = 0; channel < numChannels; channel++){
             auto* originChannelData = buffer.getWritePointer(channel);
-            originChannelData[sampleIndex] += sample * currentGain;
+            originChannelData[sampleIndex] = sample * currentGain;
+            originChannelData[sampleIndex] *= (1.0f - currentBypassGain);
         }
 
         if(samplesCount > static_cast<int>(currentSampleRate/30.0)){
@@ -571,32 +588,30 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
 }
 
 void metronomeMachineProcessor::syncParametersFromAPVTS(){
-    if(auto* bpm = apvts.getRawParameterValue(MetronomeBpmId))
-        smoothedBpm.setTargetValue(bpm->load());       
-    if(auto* gainDB = apvts.getRawParameterValue(MetronomeGainId))
-        smoothedGainDB.setTargetValue(gainDB->load());
-    if(auto* stress = apvts.getRawParameterValue(MetronomeStressToneId)){
-        int nowStressID = stress->load();
-        if(nowStressID != stressID) toneVector[2] = presetTonesLibrary[nowStressID].get();
-        stressID = nowStressID;
-    }
-        
-    if(auto* secondStress = apvts.getRawParameterValue(MetronomeSecondStressToneId)){
-        int now2stressID = secondStress->load();
-        if(now2stressID != secondStressID) toneVector[1] = presetTonesLibrary[now2stressID].get();
-        secondStressID = now2stressID;
-    }
-        
-    if(auto* light = apvts.getRawParameterValue(MetronomeLightToneId)){
-        int nowLightID = light->load();
-        if(nowLightID !=lightID) toneVector[0] = presetTonesLibrary[nowLightID].get();
-        lightID = nowLightID;
-    }
-        
-    if(auto* timeSig = apvts.getRawParameterValue(MetronomeTimeSigId)){
-        int nowTimeSigID = timeSig->load();
-        if(nowTimeSigID != preTimeSigID) updateTimeSigID(nowTimeSigID);
-        preTimeSigID = nowTimeSigID;
+
+    bpm = apvts.getRawParameterValue(MetronomeBpmId)->load();
+    smoothedBpm.setTargetValue(bpm);
+
+    volume = apvts.getRawParameterValue(MetronomeGainId)->load();
+    smoothedGainDB.setTargetValue(volume);
+    currentGain = juce::Decibels::decibelsToGain(volume);
+
+    pitchShift = apvts.getRawParameterValue(MetronomePitchShifterId)->load();
+    smoothedPitchShift.setTargetValue(pitchShift);
+
+    stressID = apvts.getRawParameterValue(MetronomeStressToneId)->load();
+    toneVector[2] = presetTonesLibrary[stressID].get();
+
+    secondStressID = apvts.getRawParameterValue(MetronomeSecondStressToneId)->load();
+    toneVector[1] = presetTonesLibrary[secondStressID].get();
+
+    lightID = apvts.getRawParameterValue(MetronomeLightToneId)->load();
+    toneVector[0] = presetTonesLibrary[lightID].get();
+
+    auto nowTimeSigID = apvts.getRawParameterValue(MetronomeTimeSigId)->load();
+    if(nowTimeSigID != timeSigID){
+        updateTimeSigID(nowTimeSigID);
+        timeSigID = nowTimeSigID;
     }
         
 }

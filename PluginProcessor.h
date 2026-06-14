@@ -60,9 +60,7 @@ private:
     juce::AudioProcessorValueTreeState apvts;
 
     metronomeMachineProcessor mMetronomeMachineProcessor;
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedMetronomeVolume;//这个是当处于节拍器设置界面时，音量平滑归零
 
-    int inputNumChannels{2};
     int outputNumChannels{2};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioPluginAudioProcessor)

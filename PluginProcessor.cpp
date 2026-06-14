@@ -19,8 +19,7 @@ AudioPluginAudioProcessor::AudioPluginAudioProcessor()
             nullptr, //撤销记录管理器
             "Parameters", //根节点标签名
             createParameterLayout()),
-        mMetronomeMachineProcessor(apvts)
-                        
+        mMetronomeMachineProcessor(apvts)                        
 {
 
 }
@@ -44,12 +43,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout
 //==============================================================================
 void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    inputNumChannels  = getTotalNumInputChannels();
     outputNumChannels = getTotalNumOutputChannels();
-    mCurrentSampleRate = sampleRate; //保存当前采样率
+    mCurrentSampleRate = sampleRate;
 
     mMetronomeMachineProcessor.prepareToPlay(sampleRate,outputNumChannels);
-    smoothedMetronomeVolume.reset(mCurrentSampleRate,0.05);
 }
 
 
@@ -57,33 +54,15 @@ void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
 void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
                                               juce::MidiBuffer& midiMessages)
 {
-    
-    auto numSamples = buffer.getNumSamples();
 
     juce::ScopedNoDenormals noDenormals;//我也不知道这一行是干嘛用的，反正不能删除
-    if(smoothedMetronomeVolume.getTargetValue() == 0.0f && smoothedMetronomeVolume.getCurrentValue() < 0.01f) return;
 
     mMetronomeMachineProcessor.produceMetronome(buffer);
-
-    if(mMetronomeMachineProcessor.isOpen.load()){        
-        smoothedMetronomeVolume.setTargetValue(1.0f);
-    }else{
-        smoothedMetronomeVolume.setTargetValue(0.0f);   
-    }
-
-    for(int index = 0;index < numSamples; index++){
-        float currentVolume = smoothedMetronomeVolume.getNextValue();
-        for(int channel = 0; channel < buffer.getNumChannels(); channel++){
-            auto* channelData = buffer.getWritePointer(channel);
-            channelData[index] *= currentVolume;
-        }
-    }
 }
 
 void AudioPluginAudioProcessor::releaseResources()
 {
-    // When playback stops, you can use this as an opportunity to free up any
-    // spare memory, etc.
+
 }
 //==============================================================================
 

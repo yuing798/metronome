@@ -24,13 +24,21 @@ private:
     
     std::vector<int> metronomeTimeSigVector;//节拍器拍号状态，比如四四拍就存储{2,0,1,0},八六拍就存储{2,0,0,1,0,0}
 
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedBpm,smoothedGainDB;
-    //音色切换和拍号调整在节拍器停止后才设置，所以没必要使用平滑
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> 
+        smoothedBpm,
+        smoothedGainDB,
+        smoothedPitchShift,
+        smoothedBypassGain
+    ;
 
     int stressID{1};
     int secondStressID{1};
     int lightID{1};
-    int preTimeSigID{1};
+    int timeSigID{1};
+    float bpm{0.0f};
+    float volume{0.0f};
+    float bypassGain{0.0f};
+    float pitchShift{0.0f};
 
     bool isPlayTone{true};
 
@@ -50,8 +58,8 @@ private:
     juce::AudioProcessorValueTreeState& apvts;//apvts都是设置在全局中的,所以processor和editor都要使用引用
 
 public:
+
     std::atomic<bool> isOpen{false};
-    std::atomic<bool> isSetup{false};
     std::atomic<int> currentBeat{-1};//记录现在在哪一个节拍(最大数值为metronomeTimeSig.size() - 1)
     //-1表示暂停状态
     std::atomic<int> atomicSamplesCount{0};//节拍器的计数器(记录样本数)
@@ -61,6 +69,7 @@ public:
     double getSampleRate() const{return currentSampleRate;}
     //	这个节拍器中不做juce::FileChooser（文件选择），用户只允许通过comboBox选择程序中的预设音色
     void registerAudioFile();//将**所有音色**注册到程序中
+    
     void resetMetronome();//重置节拍器状态(在手动暂停和进入节拍器设置页面调用)
     void beginMetronome();//开始调用节拍器(在点击播放按钮时调用)
 
