@@ -1,6 +1,7 @@
 #pragma once
 #include "constants.h"
 #include "juce_audio_basics/juce_audio_basics.h"
+#include "juce_core/juce_core.h"
 #include "juce_events/juce_events.h"
 #include "juce_graphics/juce_graphics.h"
 #include "juce_gui_basics/juce_gui_basics.h"
@@ -21,6 +22,12 @@ struct YColor{
 extern YColor ycolor;
 
 struct YLookAndFeel : public juce::LookAndFeel_V4{
+
+    YLookAndFeel();
+
+    juce::Font getComboBoxFont (juce::ComboBox& box) override;//设置comboBox字体
+
+    juce::Font getPopupMenuFont() override;//设置下拉框字体
 
     //重写圆形旋钮外观
     void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
@@ -62,4 +69,12 @@ struct rotarySlider : public juce::Slider{
 
 struct verticalSlider : public juce::Slider{
     verticalSlider();
+};
+
+struct yTextButton : public juce::TextButton{
+    yTextButton(juce::String initText);
+};
+
+struct yComboBox : public juce::ComboBox{
+    yComboBox();
 };

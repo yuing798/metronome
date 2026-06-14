@@ -5,6 +5,21 @@
 
 YColor ycolor;
 
+YLookAndFeel::YLookAndFeel(){
+    setColour(juce::PopupMenu::backgroundColourId,ycolor.midGrey);
+    setColour(juce::PopupMenu::textColourId, ycolor.black);
+    setColour(juce::PopupMenu::highlightedBackgroundColourId, ycolor.drakGrey);
+    setColour(juce::PopupMenu::highlightedTextColourId, ycolor.black);
+}
+
+juce::Font YLookAndFeel::getComboBoxFont(juce::ComboBox& box){
+    return juce::Font (juce::FontOptions().withHeight (16.0f));
+}
+
+juce::Font YLookAndFeel::getPopupMenuFont(){
+    return juce::Font (juce::FontOptions().withHeight (16.0f));
+}
+
 void YLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
                     float sliderPosProportional, float rotaryStartAngle, float rotaryEndAngle,
                     juce::Slider& slider)
@@ -171,9 +186,10 @@ YLabel::YLabel()
 {
     // 在构造函数里设置默认样式
     // 使用最新的 FontOptions (JUCE 8+)
-    setFont (juce::FontOptions (16.0f));
+    setFont (juce::FontOptions (18.0f));
     
     setColour (juce::Label::textColourId, juce::Colours::black);
+    setJustificationType (juce::Justification::centred);
     
 }
 
@@ -221,4 +237,22 @@ verticalSlider::verticalSlider(){
     setTextBoxStyle(juce::Slider::TextBoxBelow, false, 60, 30);
     setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentWhite);
     setColour(juce::Slider::textBoxHighlightColourId, juce::Colours::transparentWhite);
+    setColour(juce::Slider::textBoxTextColourId, juce::Colours::black);
+}
+
+yTextButton::yTextButton(juce::String initText)
+{
+    
+    setColour(juce::TextButton::buttonColourId, ycolor.midGrey);
+    setColour(juce::TextButton::buttonOnColourId, ycolor.midGrey);
+    setColour(juce::TextButton::textColourOffId, ycolor.black);
+    setColour(juce::TextButton::textColourOnId, ycolor.black);
+    setButtonText(initText);
+}
+
+yComboBox::yComboBox(){
+    setColour(juce::ComboBox::arrowColourId, ycolor.black);
+    setColour(juce::ComboBox::backgroundColourId, ycolor.midGrey);
+    setColour(juce::ComboBox::textColourId, ycolor.black);
+
 }

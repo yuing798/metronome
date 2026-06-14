@@ -119,7 +119,8 @@ void metronomeMachineEditor::resized(){
     auto height = local.getHeight();
     auto sliderHeight = height * 0.6667f;
 
-    setupRect = local;
+    auto setupRect = local;
+    mMetronomeSetupBlock.setBounds(setupRect);
 
     auto sliderRect = local.removeFromTop(sliderHeight);//上面三分之二为滑块区
 
@@ -147,7 +148,9 @@ void metronomeMachineEditor::resized(){
     auto openAndProcessBarRect = local.removeFromTop(openAndProcessBarRectHeight);
     openAndProcessBarRect.removeFromLeft(slideLength);
     openCloseButton.setBounds(openAndProcessBarRect.removeFromLeft(openAndProcessBarRectHeight).reduced(8.0f));
-    beatRect = openAndProcessBarRect.removeFromLeft(500.0f).reduced(8.0f);
+    openAndProcessBarRect.removeFromRight(slideLength);
+    auto beatRect = openAndProcessBarRect.reduced(15.0f);
+    mBeatBlock.setBounds(beatRect);
 
     setupButton.setBounds(10,height - 50,100,40);
     
@@ -155,11 +158,8 @@ void metronomeMachineEditor::resized(){
 
 void metronomeMachineEditor::paint(juce::Graphics& g){
 
-    auto local = getLocalBounds();
-
     g.setColour(ycolor.shallowGrey);
-    // g.setColour(juce::Colours::white);
-    g.fillRect(local);
+    g.fillAll();
 
 }
 
@@ -211,7 +211,7 @@ void BeatBlock::resized(){
 
 void BeatBlock::paint(juce::Graphics& g){
     //下面绘制节拍器进度条矩形
-    auto baseBeatColour = juce::Colours::darkblue;
+    auto baseBeatColour = ycolor.drakGrey;
     for(int index = 0; index < numBeats; index++){
         if(index == processor.currentBeat.load()){
             g.setColour(baseBeatColour.withBrightness(brightness));

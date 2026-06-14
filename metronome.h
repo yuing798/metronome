@@ -104,21 +104,21 @@ class MetronomeSetupBlock : public juce::Component{//节拍器的设置界面
 private:
     juce::AudioProcessorValueTreeState& apvts;
 
-    juce::TextButton returnButton{U("返回")};
+    yTextButton returnButton{U("返回")};
 
-    juce::ComboBox stressComboBox;
-    juce::ComboBox secondStressBox;
-    juce::ComboBox lightBox;
-    juce::ComboBox timeSigBox;
+    yComboBox stressComboBox;
+    yComboBox secondStressBox;
+    yComboBox lightBox;
+    yComboBox timeSigBox;
 
     YLabel stressLabel;
     YLabel secondStressLabel;
     YLabel lightLabel;
     YLabel timeSigLabel;
 
-    juce::TextButton stressTryListenButton{U("试听")};
-    juce::TextButton secondStressTryListenButton{U("试听")};
-    juce::TextButton lightTryListenButton{U("试听")};//试听按钮
+    yTextButton stressTryListenButton{U("试听")};
+    yTextButton secondStressTryListenButton{U("试听")};
+    yTextButton lightTryListenButton{U("试听")};//试听按钮
 
     std::unique_ptr<ComboBoxAttachment> stressAttachment;
     std::unique_ptr<ComboBoxAttachment> secondStressAttachment;
@@ -126,8 +126,8 @@ private:
     std::unique_ptr<ComboBoxAttachment> timeSigAttachment;
 public:
     void resized() override;
-    juce::TextButton& getReturnButton(){return returnButton;}
-    juce::ComboBox& getTimeSigBox(){return timeSigBox;}
+    yTextButton& getReturnButton(){return returnButton;}
+    yComboBox& getTimeSigBox(){return timeSigBox;}
     
     explicit MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts);
     ~MetronomeSetupBlock() = default;
@@ -140,7 +140,7 @@ private:
     PlayStopButton openCloseButton;//打开应用时节拍器必定关闭，不用参与apvts管理
 
 
-    juce::TextButton setupButton{"metronome setup"};
+    yTextButton setupButton{"metronome setup"};
 
     YLabel volumeLabel;
     YLabel bpmLabel;
@@ -154,10 +154,6 @@ private:
     std::unique_ptr<SliderAttachment> bpmAttachment;
     std::unique_ptr<SliderAttachment> pitchShiftAttachment;
 
-    juce::Rectangle<int> beatRect;//节拍器进度条(这个指的是那个完整的进度条)
-    juce::Rectangle<int> setupRect;
-
-    
     juce::AudioProcessorValueTreeState& apvts;
     metronomeMachineProcessor& processor;
     BeatBlock mBeatBlock;
