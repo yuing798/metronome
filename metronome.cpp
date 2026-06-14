@@ -310,23 +310,54 @@ MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apv
 }
 
 void MetronomeSetupBlock::resized(){
-    returnButton.setBounds(10,10,100,70);
-    auto stressRect = juce::Rectangle<int>(150,50,400,40);
-    auto secondStressRect = juce::Rectangle<int>(150,100,400,40);
-    auto lightRect = juce::Rectangle<int>(150,150,400,40);
-    auto timeSigRect = juce::Rectangle<int>(150,200,400,40);
+
+    auto local = getLocalBounds();
+    auto height = local.getHeight();
+    auto slideHeight = local.getHeight() * 0.1666667f;//切为六等分
+
+    returnButton.setBounds(10,height - 50,100,40);;
+
+    auto stressRect = local.removeFromTop(slideHeight).reduced(15.0f);
+    auto secondStressRect = local.removeFromTop(slideHeight).reduced(15.0f);
+    auto lightRect = local.removeFromTop(slideHeight).reduced(15.0f);
+    auto timeSigRect = local.removeFromTop(slideHeight).reduced(15.0f);
+    DIYRect = local.removeFromTop(slideHeight).reduced(15.0f);
+
+    stressRect.removeFromTop(30.0f);
+    stressRect.removeFromLeft(50.0f);
+    stressRect.removeFromRight(50.0f);
+    
+    secondStressRect.removeFromTop(30.0f);
+    secondStressRect.removeFromLeft(50.0f);
+    secondStressRect.removeFromRight(50.0f);
+
+    lightRect.removeFromTop(30.0f);
+    lightRect.removeFromLeft(50.0f);
+    lightRect.removeFromRight(50.0f);
+
+    timeSigRect.removeFromTop(30.0f);
+    timeSigRect.removeFromLeft(50.0f);
+    timeSigRect.removeFromRight(50.0f);
+
+    DIYRect.removeFromTop(30.0f);
+    DIYRect.removeFromLeft(50.0f);
+    DIYRect.removeFromRight(50.0f);
+
 
     stressLabel.setBounds(stressRect.removeFromLeft(80));
     stressComboBox.setBounds(stressRect.removeFromLeft(250));
-    stressTryListenButton.setBounds(stressRect.removeFromRight(60));
+    stressRect.removeFromLeft(10);
+    stressTryListenButton.setBounds(stressRect.removeFromLeft(60));
 
     secondStressLabel.setBounds(secondStressRect.removeFromLeft(80));
     secondStressBox.setBounds(secondStressRect.removeFromLeft(250));
-    secondStressTryListenButton.setBounds(secondStressRect.removeFromRight(60));
+    secondStressRect.removeFromLeft(10);
+    secondStressTryListenButton.setBounds(secondStressRect.removeFromLeft(60));
 
     lightLabel.setBounds(lightRect.removeFromLeft(80));
     lightBox.setBounds(lightRect.removeFromLeft(250));
-    lightTryListenButton.setBounds(lightRect.removeFromRight(60));
+    lightRect.removeFromLeft(10);
+    lightTryListenButton.setBounds(lightRect.removeFromLeft(60));
 
     timeSigLabel.setBounds(timeSigRect.removeFromLeft(80));
     timeSigBox.setBounds(timeSigRect.removeFromLeft(250));

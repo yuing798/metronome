@@ -120,6 +120,8 @@ private:
     yTextButton secondStressTryListenButton{U("试听")};
     yTextButton lightTryListenButton{U("试听")};//试听按钮
 
+    juce::Rectangle<int> DIYRect;
+
     std::unique_ptr<ComboBoxAttachment> stressAttachment;
     std::unique_ptr<ComboBoxAttachment> secondStressAttachment;
     std::unique_ptr<ComboBoxAttachment> lightAttachment;

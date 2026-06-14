@@ -17,7 +17,8 @@ endif()
 
 juce_add_plugin(Metronome                       
     COMPANY_NAME "YOK"                          # Specify the name of the plugin's author
-    IS_SYNTH FALSE                       # Is this a synth or an effect?
+    IS_SYNTH TRUE  # Is this a synth or an effect?
+    NEEDS_INPUT FALSE                     
     NEEDS_MIDI_INPUT FALSE             # Does the plugin need midi input?
     NEEDS_MIDI_OUTPUT FALSE              # Does the plugin need midi output?
     IS_MIDI_EFFECT FALSE                # Is this plugin a MIDI effect?
