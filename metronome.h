@@ -131,6 +131,7 @@ private:
     
     std::vector<juce::Rectangle<float>> beatRects;//每一拍的矩形
     int numBeats{4};//现在有几拍，默认四拍
+    yTextButton tipButton{"?"};//鼠标悬停显示说明
 
 public:
     void resized() override;

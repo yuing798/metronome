@@ -372,6 +372,9 @@ DIYArea::DIYArea(){
     addAndMakeVisible(mPlayStopButton);
     addAndMakeVisible(mPlusAndMinusButton.yPlusButton);
     addAndMakeVisible(mPlusAndMinusButton.yMinusButton);
+    addAndMakeVisible(tipButton);
+
+    tipButton.setTooltip (U("点击改变矩形颜色：\n红色:强音\n橙色:次强音\n绿色:弱音\n灰色:不发声\n加减号:改变小节拍数"));
 }
 
 void DIYArea::resized(){
@@ -415,6 +418,7 @@ void DIYArea::resized(){
         buttonHeight,
         buttonHeight
     );
+    tipButton.setBounds(local.removeFromRight(buttonHeight).reduced(3.0f));
 }
 
 void DIYArea::paint(juce::Graphics& g){

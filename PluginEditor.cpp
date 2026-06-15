@@ -9,7 +9,7 @@
 AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (
     AudioPluginAudioProcessor& p)
     : AudioProcessorEditor (&p), processorRef (p),
-    mMetronomeMachineEditor(p.getMetronome(), p.getAPVTS())
+    mMetronomeMachineEditor(p.getMetronome(), p.getAPVTS()),tooltipWindow(this,400)
 {
     setLookAndFeel(&myUIDIY);
     addAndMakeVisible(mMetronomeMachineEditor);

@@ -24,6 +24,8 @@ private:
 
     metronomeMachineEditor mMetronomeMachineEditor;//节拍器
     YLookAndFeel myUIDIY;
+
+    juce::TooltipWindow tooltipWindow;//悬停说明
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioPluginAudioProcessorEditor)
 };
