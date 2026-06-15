@@ -282,6 +282,7 @@ MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apv
         updateBeatBlockState();
         setDIYVisible();
     };
+    // std::cout << timeSigBox.getSelectedId();
     updateBeatBlockState();
     setDIYVisible();
 
@@ -375,25 +376,34 @@ DIYArea::DIYArea(){
     addAndMakeVisible(tipButton);
 
     tipButton.setTooltip (U("点击改变矩形颜色：\n红色:强音\n橙色:次强音\n绿色:弱音\n灰色:不发声\n加减号:改变小节拍数"));
+
+    mPlusAndMinusButton.yPlusButton.onClick = [this](){
+        if(numBeats == 16){//最高设定为16拍
+            return;
+        }
+        numBeats++;
+        toneVector.push_back(-1);
+        repaint();
+    };
+    mPlusAndMinusButton.yMinusButton.onClick = [this](){
+        if(numBeats == 2){//最少设定为2拍
+            return;
+        }
+        numBeats--;
+        toneVector.pop_back();
+        // resized();//这里应该换成repaint,因为resized只有整体窗口重新渲染后才起作用
+        repaint();
+    };
 }
 
 void DIYArea::resized(){
     auto local = getLocalBounds();
     
     auto height = local.getHeight();
-    juce::Rectangle<int> DIYBeatBlock;
+    
     DIYBeatBlock = local.removeFromTop(height * 0.5f);//上面一半的区域给人看
 
     auto width = local.getWidth();
-
-    auto beatLength = width * 1.0f / numBeats;
-    beatRects.clear();
-    for(int i = 0; i < numBeats; i++){
-        auto eachBeatRect = DIYBeatBlock.removeFromLeft(beatLength).toFloat();
-        eachBeatRect.removeFromLeft(3.0f);
-        beatRects.push_back(eachBeatRect);
-    }
-
 
     auto buttonHeight = local.getHeight();
     float x1_3 = width * 0.33333f;//三分之一的位置放置减号
@@ -423,15 +433,24 @@ void DIYArea::resized(){
 
 void DIYArea::paint(juce::Graphics& g){
 
-    auto baseBeatColour = ycolor.midGrey;//中灰色为这个拍不发声
-    // auto stressColor = juce::Colours::red;//红色代表重音
-    // auto secondeStressColor = juce::Colours::orange;//橙色代表次强音
-    // auto lightColor = juce::Colours::green;
+    g.setColour(colorArray[0]);
 
-    g.setColour(baseBeatColour);
+    // for(auto& beatRect : beatRects){
+    //     g.fillRect(beatRect);
+    // }
+    auto width = DIYBeatBlock.getWidth();
 
-    for(auto& beatRect : beatRects){
-        g.fillRect(beatRect);
+    auto beatLength = width * 1.0f / numBeats;
+    auto tempBeatBlock = DIYBeatBlock;//防止对原有矩形破坏性操作
+    for(int i = 0; i < numBeats; i++){
+        // auto eachBeatRect = DIYBeatBlock.removeFromLeft(beatLength).toFloat();
+        // eachBeatRect.removeFromLeft(3.0f);
+        // g.fillRect(eachBeatRect);
+        //把上面这段话注释掉的原因是removeFrom函数是破坏性的
+
+        auto eachBeatRect = tempBeatBlock.removeFromLeft(beatLength).toFloat();
+        eachBeatRect.removeFromLeft(3.0f);
+        g.fillRect(eachBeatRect);
     }
 }
 
@@ -442,9 +461,7 @@ metronomeMachineProcessor::metronomeMachineProcessor(juce::AudioProcessorValueTr
     registerAudioFile();
 }
 metronomeMachineProcessor::~metronomeMachineProcessor(){
-    for(auto ptr : toneVector){
-        delete ptr;
-    }
+
 }
 
 void metronomeMachineProcessor::registerAudioFile(){
@@ -738,13 +755,13 @@ void metronomeMachineProcessor::syncParametersFromAPVTS(){
     smoothedPitchShift.setTargetValue(pitchShift);
 
     stressID = apvts.getRawParameterValue(MetronomeStressToneId)->load();
-    toneVector[2] = presetTonesLibrary[stressID].get();
+    toneVector[2] = presetTonesLibrary[stressID];
 
     secondStressID = apvts.getRawParameterValue(MetronomeSecondStressToneId)->load();
-    toneVector[1] = presetTonesLibrary[secondStressID].get();
+    toneVector[1] = presetTonesLibrary[secondStressID];
 
     lightID = apvts.getRawParameterValue(MetronomeLightToneId)->load();
-    toneVector[0] = presetTonesLibrary[lightID].get();
+    toneVector[0] = presetTonesLibrary[lightID];
 
     auto nowTimeSigID = apvts.getRawParameterValue(MetronomeTimeSigId)->load();
     if(nowTimeSigID != timeSigID){

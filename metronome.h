@@ -53,8 +53,8 @@ private:
         double sampleRate{defaultSampleRate};
     };
 
-    std::vector<std::unique_ptr<ToneBuffer>> presetTonesLibrary;//保存所有解析完成的预设音色
-    std::vector<ToneBuffer*> toneVector{3};//这个是选择好了的强音次强音弱音音色
+    std::vector<std::shared_ptr<ToneBuffer>> presetTonesLibrary;//保存所有解析完成的预设音色
+    std::vector<std::shared_ptr<ToneBuffer>> toneVector{3};//这个是选择好了的强音次强音弱音音色
     juce::AudioProcessorValueTreeState& apvts;//apvts都是设置在全局中的,所以processor和editor都要使用引用
 
     struct tryListenTimerInfo{
@@ -126,12 +126,18 @@ public:
 class DIYArea : public juce::Component{//这地方是试听专用区域，不提供bpm和音量改动功能
 
 private:
+
+    juce::Colour colorArray[4]{ycolor.midGrey,juce::Colours::green,juce::Colours::orange,juce::Colours::red};
+
     PlayStopButton mPlayStopButton;
     plusAndMinusButton mPlusAndMinusButton;
     
-    std::vector<juce::Rectangle<float>> beatRects;//每一拍的矩形
+    std::vector<int> toneVector{-1,-1,-1,-1};//储存音色索引，2为红色，代表强拍，-1为灰色，代表不发声
+    //现在先存储四个-1,做个测试,待会再改
+
     int numBeats{4};//现在有几拍，默认四拍
     yTextButton tipButton{"?"};//鼠标悬停显示说明
+    juce::Rectangle<int> DIYBeatBlock;
 
 public:
     void resized() override;
