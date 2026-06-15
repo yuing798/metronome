@@ -85,3 +85,8 @@ struct plusButton : public juce::ToggleButton{//设置加号形状
 struct minusButton : public juce::ToggleButton{//设置减号形状
     void paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
 };
+
+struct plusAndMinusButton{
+    plusButton yPlusButton;
+    minusButton yMinusButton;
+};//因为加减号按钮肯定是成对出现的

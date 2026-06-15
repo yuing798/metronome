@@ -197,8 +197,7 @@ void BeatBlock::resized(){
         auto singleBeatRect = bounds.removeFromLeft(beatLength).toFloat();
         //每个拍子的区域，包括空白区域和实际区域
         singleBeatRect.removeFromLeft(3.0f);//每个拍子矩形之间的空白区域
-        auto eachBeatRect = singleBeatRect;//每个拍子的实际区域
-        beatRects.push_back(eachBeatRect);
+        beatRects.push_back(singleBeatRect);
 
     }
 }
@@ -358,11 +357,45 @@ void MetronomeSetupBlock::resized(){
 
 void DIYArea::resized(){
     auto local = getLocalBounds();
-    auto height = local.getHeight();
-    myPlayStopButton.setBounds(local.removeFromRight(height));
-    DIYBeatBlock = local;//剩下的区域分配给DIY区域
-
     
+    auto height = local.getHeight();
+    juce::Rectangle<int> DIYBeatBlock;
+    DIYBeatBlock = local.removeFromTop(height * 0.5f);//上面一半的区域给人看
+
+    auto width = local.getWidth();
+
+    auto beatLength = width * 1.0f / numBeats;
+    beatRects.clear();
+    for(int i = 0; i < numBeats; i++){
+        auto eachBeatRect = DIYBeatBlock.removeFromLeft(beatLength).toFloat();
+        eachBeatRect.removeFromLeft(3.0f);
+        beatRects.push_back(eachBeatRect);
+    }
+
+
+    auto buttonHeight = local.getHeight();
+    float x1_3 = width * 0.33333f;//三分之一的位置放置减号
+    float x1_2 = width * 0.5f;//二分之一的位置放置播放按钮
+    float x2_3 = width * 0.66667f;//三分之二的位置放置加号
+
+    myPlusAndMinusButton.yPlusButton.setBounds(
+        local.getX() + x1_3 - buttonHeight * 0.5f,
+        local.getY(),
+        buttonHeight,
+        buttonHeight//这玩意绝逼是正方形的
+    );
+    myPlusAndMinusButton.yMinusButton.setBounds(
+        local.getX() + x2_3 - buttonHeight * 0.5f,
+        local.getY(),
+        buttonHeight,
+        buttonHeight
+    );
+    myPlayStopButton.setBounds(
+        local.getX() + x1_2 - buttonHeight * 0.5f,
+        local.getY(),
+        buttonHeight,
+        buttonHeight
+    );
 }
 
 void DIYArea::paint(juce::Graphics& g){

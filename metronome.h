@@ -165,8 +165,10 @@ class DIYArea : public juce::Component{//这地方是试听专用区域，不提
 
 private:
     PlayStopButton myPlayStopButton;
-    juce::Rectangle<int> DIYBeatBlock;
-    std::vector<juce::Rectangle<float>> eachBeatRect;//每一拍的矩形
+    plusAndMinusButton myPlusAndMinusButton;
+    
+    std::vector<juce::Rectangle<float>> beatRects;//每一拍的矩形
+    int numBeats{4};//现在有几拍，默认四拍
 
 public:
     void resized() override;
