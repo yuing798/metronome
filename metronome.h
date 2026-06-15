@@ -123,11 +123,27 @@ public:
 
 };
 
+class DIYArea : public juce::Component{//这地方是试听专用区域，不提供bpm和音量改动功能
+
+private:
+    PlayStopButton mPlayStopButton;
+    plusAndMinusButton mPlusAndMinusButton;
+    
+    std::vector<juce::Rectangle<float>> beatRects;//每一拍的矩形
+    int numBeats{4};//现在有几拍，默认四拍
+
+public:
+    void resized() override;
+    void paint(juce::Graphics& g) override;
+    DIYArea();
+};
+
 class MetronomeSetupBlock : public juce::Component{//节拍器的设置界面
 
 private:
     juce::AudioProcessorValueTreeState& apvts;
-    metronomeMachineProcessor& processor;
+    metronomeMachineProcessor& processor;//引用音频线程是为了试听功能
+    BeatBlock &mBeatBlock;//引用进度条是因为拍号改变会带动进度条的改变
 
     yTextButton returnButton{U("返回")};
 
@@ -152,28 +168,23 @@ private:
 
     // BeatBlock beatBlock4DIY;//DIY拍号区域
     //注释掉的原因是除了进度条还要开始播放按钮
+
+    DIYArea myDIYArea;
 public:
     void resized() override;
     yTextButton& getReturnButton(){return returnButton;}
-    yComboBox& getTimeSigBox(){return timeSigBox;}
+    void updateBeatBlockState();
     
-    explicit MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts,metronomeMachineProcessor &);
+    explicit MetronomeSetupBlock(
+        juce::AudioProcessorValueTreeState& apvts,
+        metronomeMachineProcessor &,
+        BeatBlock &);
     ~MetronomeSetupBlock() = default;
+
+    void setDIYVisible();//设置diy区域的可见状态
 };
 
-class DIYArea : public juce::Component{//这地方是试听专用区域，不提供bpm和音量改动功能
 
-private:
-    PlayStopButton myPlayStopButton;
-    plusAndMinusButton myPlusAndMinusButton;
-    
-    std::vector<juce::Rectangle<float>> beatRects;//每一拍的矩形
-    int numBeats{4};//现在有几拍，默认四拍
-
-public:
-    void resized() override;
-    void paint(juce::Graphics& g) override;
-};
 
 class metronomeMachineEditor : public juce::Component
 {
@@ -207,8 +218,6 @@ public:
     void paint(juce::Graphics& g) override;//(已完成)
     void setup(bool setupState);//进入节拍器设置页面（点击打开一个新页面）
     // （设置音色和拍号），进入设置页面时节拍器自动停止（这个时候全部音频停止）
-
-    void updateBeatBlockState();//根据选择的小节内拍子数重新进行节拍器进度条矩形的布局
 
     void resetMetronome();
     explicit metronomeMachineEditor(metronomeMachineProcessor& p, juce::AudioProcessorValueTreeState& apvts);

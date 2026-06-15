@@ -21,7 +21,7 @@
 #include "dspFilters.h"
 
 metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juce::AudioProcessorValueTreeState& apvts)
-    : apvts(apvts), processor(p), mBeatBlock(p), mMetronomeSetupBlock(apvts,p)
+    : apvts(apvts), processor(p), mBeatBlock(p), mMetronomeSetupBlock(apvts,p,this->mBeatBlock)
 {
     addAndMakeVisible(openCloseButton);
     addAndMakeVisible(bpmSlider);
@@ -57,7 +57,8 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
 
     mMetronomeSetupBlock.getReturnButton().onClick = [this]{
         setup(false);
-    };
+    };//因为设置界面本质是节拍器主页面的子组件，二者不是平行状态，所以把返回按键放在主界面的构造函数中比较合适
+
     bpmAttachment = std::make_unique<SliderAttachment>(
         apvts,
         MetronomeBpmId,
@@ -76,38 +77,12 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
         pitchShiftSlider
     );
 
-    mMetronomeSetupBlock.getTimeSigBox().onChange = [this]{
-        updateBeatBlockState();
-    };
-    updateBeatBlockState();
-
 }
 
 void metronomeMachineEditor::resetMetronome(){
     mBeatBlock.stopTimer();
     mBeatBlock.repaint();
 }
-
-void metronomeMachineEditor::updateBeatBlockState(){
-    switch(mMetronomeSetupBlock.getTimeSigBox().getSelectedId()){
-        case 1:
-            mBeatBlock.getNumBeats() = 2;
-            break;
-        case 2:
-            mBeatBlock.getNumBeats() = 3;
-            break;
-        case 3:
-            mBeatBlock.getNumBeats() = 4;
-            break;
-        case 4:
-            mBeatBlock.getNumBeats() = 6;
-            break;
-        default:
-            break;
-    }
-    mBeatBlock.resized();
-}
-
 
 void metronomeMachineEditor::resized(){
 
@@ -232,8 +207,8 @@ void BeatBlock::timerCallback(){
     repaint();
 }
 
-MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts,metronomeMachineProcessor& p)
-    :apvts(apvts),processor(p){
+MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts,metronomeMachineProcessor& p,BeatBlock &b)
+    :apvts(apvts),processor(p),mBeatBlock(b){
 
     addAndMakeVisible(stressLabel);
     addAndMakeVisible(stressComboBox);
@@ -245,6 +220,9 @@ MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apv
     addAndMakeVisible(timeSigBox);
 
     addAndMakeVisible(returnButton);
+
+    addChildComponent(myDIYArea);
+
     
     for(int index = 0; index < 3; index++){
         addAndMakeVisible(tryListenButtons[index]);
@@ -273,7 +251,7 @@ MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apv
     for(int i = 0; i < timeSigNames.size(); i++){
         timeSigBox.addItem(timeSigNames[i], i + 1);
     }
-    timeSigBox.setSelectedId(1);
+    timeSigBox.setSelectedId(1);    
 
     stressAttachment = std::make_unique<ComboBoxAttachment>(
         apvts,
@@ -298,7 +276,43 @@ MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apv
         MetronomeTimeSigId,
         timeSigBox
     );
+    
 
+    timeSigBox.onChange = [this]{
+        updateBeatBlockState();
+        setDIYVisible();
+    };
+    updateBeatBlockState();
+    setDIYVisible();
+
+}
+
+void MetronomeSetupBlock::setDIYVisible(){
+    if(timeSigBox.getSelectedId() == 5){//如果是自定义状态
+        myDIYArea.setVisible(true);
+    }else{
+        myDIYArea.setVisible(false);
+    }
+}
+
+void MetronomeSetupBlock::updateBeatBlockState(){
+    switch(timeSigBox.getSelectedId()){
+        case 1:
+            mBeatBlock.getNumBeats() = 2;
+            break;
+        case 2:
+            mBeatBlock.getNumBeats() = 3;
+            break;
+        case 3:
+            mBeatBlock.getNumBeats() = 4;
+            break;
+        case 4:
+            mBeatBlock.getNumBeats() = 6;
+            break;
+        default:
+            break;
+    }
+    mBeatBlock.resized();
 }
 
 void MetronomeSetupBlock::resized(){
@@ -313,7 +327,7 @@ void MetronomeSetupBlock::resized(){
     auto secondStressRect = local.removeFromTop(slideHeight).reduced(15.0f);
     auto lightRect = local.removeFromTop(slideHeight).reduced(15.0f);
     auto timeSigRect = local.removeFromTop(slideHeight).reduced(15.0f);
-    DIYRect = local.removeFromTop(slideHeight).reduced(15.0f);
+    DIYRect = local.removeFromTop(slideHeight).reduced(10.0f);
 
     stressRect.removeFromTop(30.0f);
     stressRect.removeFromLeft(50.0f);
@@ -331,10 +345,10 @@ void MetronomeSetupBlock::resized(){
     timeSigRect.removeFromLeft(50.0f);
     timeSigRect.removeFromRight(50.0f);
 
-    DIYRect.removeFromTop(30.0f);
-    DIYRect.removeFromLeft(50.0f);
-    DIYRect.removeFromRight(50.0f);
+    DIYRect.removeFromLeft(20.0f);
+    DIYRect.removeFromRight(20.0f);
 
+    myDIYArea.setBounds(DIYRect);
 
     stressLabel.setBounds(stressRect.removeFromLeft(80));
     stressComboBox.setBounds(stressRect.removeFromLeft(250));
@@ -353,6 +367,11 @@ void MetronomeSetupBlock::resized(){
 
     timeSigLabel.setBounds(timeSigRect.removeFromLeft(80));
     timeSigBox.setBounds(timeSigRect.removeFromLeft(250));
+}
+DIYArea::DIYArea(){
+    addAndMakeVisible(mPlayStopButton);
+    addAndMakeVisible(mPlusAndMinusButton.yPlusButton);
+    addAndMakeVisible(mPlusAndMinusButton.yMinusButton);
 }
 
 void DIYArea::resized(){
@@ -378,19 +397,19 @@ void DIYArea::resized(){
     float x1_2 = width * 0.5f;//二分之一的位置放置播放按钮
     float x2_3 = width * 0.66667f;//三分之二的位置放置加号
 
-    myPlusAndMinusButton.yPlusButton.setBounds(
+    mPlusAndMinusButton.yMinusButton.setBounds(
         local.getX() + x1_3 - buttonHeight * 0.5f,
         local.getY(),
         buttonHeight,
         buttonHeight//这玩意绝逼是正方形的
     );
-    myPlusAndMinusButton.yMinusButton.setBounds(
+    mPlusAndMinusButton.yPlusButton.setBounds(
         local.getX() + x2_3 - buttonHeight * 0.5f,
         local.getY(),
         buttonHeight,
         buttonHeight
     );
-    myPlayStopButton.setBounds(
+    mPlayStopButton.setBounds(
         local.getX() + x1_2 - buttonHeight * 0.5f,
         local.getY(),
         buttonHeight,
@@ -400,6 +419,16 @@ void DIYArea::resized(){
 
 void DIYArea::paint(juce::Graphics& g){
 
+    auto baseBeatColour = ycolor.midGrey;//中灰色为这个拍不发声
+    // auto stressColor = juce::Colours::red;//红色代表重音
+    // auto secondeStressColor = juce::Colours::orange;//橙色代表次强音
+    // auto lightColor = juce::Colours::green;
+
+    g.setColour(baseBeatColour);
+
+    for(auto& beatRect : beatRects){
+        g.fillRect(beatRect);
+    }
 }
 
 metronomeMachineProcessor::metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts)

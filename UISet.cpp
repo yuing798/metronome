@@ -202,6 +202,12 @@ YSlider::YSlider(){
 
 void PlayStopButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) 
 {
+
+    g.setColour(ycolor.midGrey);
+    if(shouldDrawButtonAsHighlighted) g.fillAll();
+    g.setColour(ycolor.drakGrey);
+    if(shouldDrawButtonAsDown) g.fillAll();
+
     // 1. 获取按钮区域，并向内缩进一点，防止图形贴边
     auto bounds = getLocalBounds().toFloat().reduced (getWidth() / 4.0f);
     
@@ -226,6 +232,8 @@ void PlayStopButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHigh
 
         g.strokePath (triangle, juce::PathStrokeType (lineThickness));
     }
+
+
 }
 
 rotarySlider::rotarySlider(){
@@ -261,7 +269,11 @@ yComboBox::yComboBox(){
 
 void plusButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown){
 
-    
+    g.setColour(ycolor.midGrey);
+    if(shouldDrawButtonAsHighlighted) g.fillAll();
+    g.setColour(ycolor.drakGrey);
+    if(shouldDrawButtonAsDown) g.fillAll();
+
     auto local = getLocalBounds().reduced(getWidth() / 4.0f);
     auto width = local.getWidth();
     auto height = local.getHeight();
@@ -283,10 +295,16 @@ void plusButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighligh
     g.setColour(ycolor.black);
     g.fillRect(rect1);
     g.fillRect(rect2);
+
+
 }
 
 void minusButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown){
 
+    g.setColour(ycolor.midGrey);
+    if(shouldDrawButtonAsHighlighted) g.fillAll();
+    g.setColour(ycolor.drakGrey);
+    if(shouldDrawButtonAsDown) g.fillAll();
     
     auto local = getLocalBounds().reduced(getWidth() / 4.0f);
     auto width = local.getWidth();
@@ -309,4 +327,7 @@ void minusButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlig
     g.setColour(ycolor.black);
     g.fillRect(rect1);
     // g.fillRect(rect2);
+
+
+
 }//单纯就是把加号的那一竖给去除，所以直接把加号的逻辑注释一部分就可以了
