@@ -78,3 +78,10 @@ struct yTextButton : public juce::TextButton{
 struct yComboBox : public juce::ComboBox{
     yComboBox();
 };
+
+struct plusButton : public juce::ToggleButton{//设置加号形状
+    void paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
+};
+struct minusButton : public juce::ToggleButton{//设置减号形状
+    void paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
+};

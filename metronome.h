@@ -65,7 +65,7 @@ private:
 
     tryListenTimerInfo tryListenTimer[10];
     int tryListenTimerIndex{0};
-    //分配10的内存是因为一个音色包为将近200ms，就算使用连点器也很难达到20ms以内
+    //分配10的内存是为了防止某些傻逼拿震动棒充当连点器，导致爆音后又来找我问题
 
 public:
 
@@ -79,7 +79,7 @@ public:
     //最大值为sampleRate * 60 / BPM - 1,也就是等到下一拍开始时，这个变量需要归零
     //这个是用来通信绘图的
     double& getSamplesCount(){return samplesCount;}
-    double getSampleRate() const{return currentSampleRate;}
+    int getBeatInterval() const;
     //	这个节拍器中不做juce::FileChooser（文件选择），用户只允许通过comboBox选择程序中的预设音色
     void registerAudioFile();//将**所有音色**注册到程序中
 
@@ -94,6 +94,9 @@ public:
     void prepareToPlay(double targetSampleRate,int targetChannels);//音色文件的采样率和通道数都可能和实际音频流不同，需要根据实际音频流状态进行更新
     void produceMetronome(juce::AudioBuffer<float>& buffer);//音频线程调用，正式启用节拍器，返回一个增益值大小，直接加在原始音频流上面
 
+    void tryListen(juce::AudioBuffer<float>&);//这个是在做音色试听
+    void tryListenTimeSig(juce::AudioBuffer<float>&);//这个是在做自定义拍号试听
+
     explicit metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts);
     ~metronomeMachineProcessor();
 };
@@ -106,7 +109,6 @@ private:
     int numBeats{4};
 
     metronomeMachineProcessor& processor;
-    metronomeMachineEditor& editor;
     float brightness{1.0f};//拍子颜色的亮度,1.0表示和原始亮度相同
 
     
@@ -117,12 +119,12 @@ public:
     void timerCallback() override;
     std::vector<juce::Rectangle<float>> beatRects;
 
-    explicit BeatBlock(metronomeMachineProcessor& p, metronomeMachineEditor& e);
-    ~BeatBlock() = default;
+    explicit BeatBlock(metronomeMachineProcessor& p);
 
 };
 
 class MetronomeSetupBlock : public juce::Component{//节拍器的设置界面
+
 private:
     juce::AudioProcessorValueTreeState& apvts;
     metronomeMachineProcessor& processor;
@@ -147,6 +149,9 @@ private:
     std::unique_ptr<ComboBoxAttachment> secondStressAttachment;
     std::unique_ptr<ComboBoxAttachment> lightAttachment;
     std::unique_ptr<ComboBoxAttachment> timeSigAttachment;
+
+    // BeatBlock beatBlock4DIY;//DIY拍号区域
+    //注释掉的原因是除了进度条还要开始播放按钮
 public:
     void resized() override;
     yTextButton& getReturnButton(){return returnButton;}
@@ -154,6 +159,18 @@ public:
     
     explicit MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts,metronomeMachineProcessor &);
     ~MetronomeSetupBlock() = default;
+};
+
+class DIYArea : public juce::Component{//这地方是试听专用区域，不提供bpm和音量改动功能
+
+private:
+    PlayStopButton myPlayStopButton;
+    juce::Rectangle<int> DIYBeatBlock;
+    std::vector<juce::Rectangle<float>> eachBeatRect;//每一拍的矩形
+
+public:
+    void resized() override;
+    void paint(juce::Graphics& g) override;
 };
 
 class metronomeMachineEditor : public juce::Component
@@ -191,8 +208,6 @@ public:
 
     void updateBeatBlockState();//根据选择的小节内拍子数重新进行节拍器进度条矩形的布局
 
-    //得到一个拍子的间隔样本数，交由beatBLock类调用进行绘图
-    int getBeatInterval();
     void resetMetronome();
     explicit metronomeMachineEditor(metronomeMachineProcessor& p, juce::AudioProcessorValueTreeState& apvts);
     ~metronomeMachineEditor() = default;

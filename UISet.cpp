@@ -258,3 +258,55 @@ yComboBox::yComboBox(){
     setColour(juce::ComboBox::textColourId, ycolor.black);
 
 }
+
+void plusButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown){
+
+    
+    auto local = getLocalBounds().reduced(getWidth() / 4.0f);
+    auto width = local.getWidth();
+    auto height = local.getHeight();
+
+    float plusShapeWidth = width / 4.0f;//加号可以视为两个纯黑色的矩形拼接起来的
+
+    juce::Rectangle<float> rect1 = juce::Rectangle<float>(
+        local.getX(),
+        local.getY() + height * 0.5f - plusShapeWidth * 0.5f,
+        width,
+        plusShapeWidth);//上文说的矩形
+
+    juce::Rectangle<float> rect2 = juce::Rectangle<float>(
+        local.getX() + width * 0.5f - plusShapeWidth * 0.5f,
+        local.getY(),
+        plusShapeWidth,
+        height
+    );
+    g.setColour(ycolor.black);
+    g.fillRect(rect1);
+    g.fillRect(rect2);
+}
+
+void minusButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown){
+
+    
+    auto local = getLocalBounds().reduced(getWidth() / 4.0f);
+    auto width = local.getWidth();
+    auto height = local.getHeight();
+
+    float plusShapeWidth = width / 4.0f;//加号可以视为两个纯黑色的矩形拼接起来的
+
+    juce::Rectangle<float> rect1 = juce::Rectangle<float>(
+        local.getX(),
+        local.getY() + height * 0.5f - plusShapeWidth * 0.5f,
+        width,
+        plusShapeWidth);//上文说的矩形
+
+    // juce::Rectangle<float> rect2 = juce::Rectangle<float>(
+    //     local.getX() + width * 0.5f - plusShapeWidth * 0.5f,
+    //     local.getY(),
+    //     plusShapeWidth,
+    //     height
+    // );
+    g.setColour(ycolor.black);
+    g.fillRect(rect1);
+    // g.fillRect(rect2);
+}//单纯就是把加号的那一竖给去除，所以直接把加号的逻辑注释一部分就可以了

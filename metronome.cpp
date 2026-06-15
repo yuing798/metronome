@@ -21,7 +21,7 @@
 #include "dspFilters.h"
 
 metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juce::AudioProcessorValueTreeState& apvts)
-    : apvts(apvts), processor(p), mBeatBlock(p, *this), mMetronomeSetupBlock(apvts,p)
+    : apvts(apvts), processor(p), mBeatBlock(p), mMetronomeSetupBlock(apvts,p)
 {
     addAndMakeVisible(openCloseButton);
     addAndMakeVisible(bpmSlider);
@@ -179,12 +179,8 @@ void metronomeMachineEditor::setup(bool setupState){
 
 }
 
-int metronomeMachineEditor::getBeatInterval(){
-    return static_cast<int>(60.0f/apvts.getRawParameterValue(MetronomeBpmId)->load() * processor.getSampleRate());
-}
-
-BeatBlock::BeatBlock(metronomeMachineProcessor& p,metronomeMachineEditor& e)
-    :processor(p), editor(e){
+BeatBlock::BeatBlock(metronomeMachineProcessor& p)
+    :processor(p){
     
 }
 
@@ -224,7 +220,7 @@ void BeatBlock::paint(juce::Graphics& g){
 void BeatBlock::timerCallback(){
 
     int currentBeat = processor.atomicSamplesCount.load();
-    int beatSamplesInterval = editor.getBeatInterval();
+    int beatSamplesInterval = processor.getBeatInterval();
     
     currentBeat = currentBeat % beatSamplesInterval;  
 
@@ -358,6 +354,19 @@ void MetronomeSetupBlock::resized(){
 
     timeSigLabel.setBounds(timeSigRect.removeFromLeft(80));
     timeSigBox.setBounds(timeSigRect.removeFromLeft(250));
+}
+
+void DIYArea::resized(){
+    auto local = getLocalBounds();
+    auto height = local.getHeight();
+    myPlayStopButton.setBounds(local.removeFromRight(height));
+    DIYBeatBlock = local;//剩下的区域分配给DIY区域
+
+    
+}
+
+void DIYArea::paint(juce::Graphics& g){
+
 }
 
 metronomeMachineProcessor::metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts)
@@ -537,53 +546,7 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
 
     if(isSetup.load()){//试听逻辑
 
-        int toneLength[3];//每一种音色的长度
-
-        for(int i = 0; i < 3; i++){
-            toneLength[i] = toneVector[i]->buffer.getNumSamples();
-        }//每种音色包的长度
-
-        for(int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++){
-
-            float gain{0.0f};
-            
-            for(int toneIndex = 0; toneIndex < 3; toneIndex++){//弱音，次强音，强音
-                if(tryListenTone[toneIndex].load()){
-
-                    tryListenTone[toneIndex].store(false);//这个变量和UI界面的按钮通信
-
-                    // tryListenTimer[tryListenTimerIndex][1]++;//达到音色包长度后这个数值归零
-                    tryListenTimer[tryListenTimerIndex].index = toneIndex;
-                    tryListenTimer[tryListenTimerIndex].isPlay = true;//这个变量只作用在DSP循环中
-
-                    // if(tryListenTimer[tryListenTimerIndex][1] >= toneLength[tryListenTimer[tryListenTimerIndex][0]]){
-                    //     tryListenTimer[tryListenTimerIndex][1] = 0;//达到最大长度后归零
-                    // }//把长度递增注释掉是因为这个for循环只是用来发送开始信号
-
-                    tryListenTimerIndex++;
-                    tryListenTimerIndex = tryListenTimerIndex % 10;//循环缓冲区维护
-                }
-            }
-            for(int i = 0; i < 10; i++){//把10个通道的增益叠加到最终增益上面
-                if(tryListenTimer[i].isPlay){
-                    auto* toneData = toneVector[tryListenTimer[i].index]->buffer.getReadPointer(0);
-                    gain += toneData[tryListenTimer[i].hadWalkedDistance];
-
-                    tryListenTimer[i].hadWalkedDistance++;
-                    if(tryListenTimer[i].hadWalkedDistance >= toneLength[tryListenTimer[i].index]){
-                        tryListenTimer[i].hadWalkedDistance = 0;
-                        tryListenTimer[i].isPlay = false;
-                    }
-                }
-
-                
-            }
-
-            for(int ch = 0; ch < buffer.getNumChannels(); ch++){
-                auto* channelData = buffer.getWritePointer(ch);
-                channelData[sampleIndex] += gain;
-            }
-        }
+        tryListen(buffer);
         return;
     }
 
@@ -639,6 +602,63 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
     }
 }
 
+void metronomeMachineProcessor::tryListen(juce::AudioBuffer<float>& buffer){
+
+    int numSamples = buffer.getNumSamples();
+
+    int toneLength[3];//每一种音色的长度
+
+    for(int i = 0; i < 3; i++){
+        toneLength[i] = toneVector[i]->buffer.getNumSamples();
+    }//每种音色包的长度
+
+    for(int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++){
+
+        float gain{0.0f};
+
+        for(int toneIndex = 0; toneIndex < 3; toneIndex++){//弱音，次强音，强音
+            if(tryListenTone[toneIndex].load()){
+
+                tryListenTone[toneIndex].store(false);//这个变量和UI界面的按钮通信
+
+                // tryListenTimer[tryListenTimerIndex][1]++;//达到音色包长度后这个数值归零
+                tryListenTimer[tryListenTimerIndex].index = toneIndex;
+                tryListenTimer[tryListenTimerIndex].isPlay = true;//这个变量只作用在DSP循环中
+
+                // if(tryListenTimer[tryListenTimerIndex][1] >= toneLength[tryListenTimer[tryListenTimerIndex][0]]){
+                //     tryListenTimer[tryListenTimerIndex][1] = 0;//达到最大长度后归零
+                // }//把长度递增注释掉是因为这个for循环只是用来发送开始信号
+
+                tryListenTimerIndex++;
+                tryListenTimerIndex = tryListenTimerIndex % 10;//循环缓冲区维护
+            }
+        }
+        for(int i = 0; i < 10; i++){//把10个通道的增益叠加到最终增益上面
+            if(tryListenTimer[i].isPlay){
+                auto* toneData = toneVector[tryListenTimer[i].index]->buffer.getReadPointer(0);
+                gain += toneData[tryListenTimer[i].hadWalkedDistance];
+
+                tryListenTimer[i].hadWalkedDistance++;
+                if(tryListenTimer[i].hadWalkedDistance >= toneLength[tryListenTimer[i].index]){
+                    tryListenTimer[i].hadWalkedDistance = 0;
+                    tryListenTimer[i].isPlay = false;
+                }
+            }
+
+
+        }
+
+        for(int ch = 0; ch < buffer.getNumChannels(); ch++){
+            auto* channelData = buffer.getWritePointer(ch);
+            channelData[sampleIndex] += gain;
+        }
+    }
+}
+
+void metronomeMachineProcessor::tryListenTimeSig(juce::AudioBuffer<float>& buffer){
+
+}
+
 void metronomeMachineProcessor::syncParametersFromAPVTS(){
 
     bpm = apvts.getRawParameterValue(MetronomeBpmId)->load();
@@ -666,6 +686,10 @@ void metronomeMachineProcessor::syncParametersFromAPVTS(){
         timeSigID = nowTimeSigID;
     }
         
+}
+
+int metronomeMachineProcessor::getBeatInterval() const{
+    return static_cast<int>(60.0f/bpm*currentSampleRate);
 }
 
 void metronomeMachineProcessor::updateTimeSigID(int id){
