@@ -21,7 +21,7 @@
 #include "dspFilters.h"
 
 metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juce::AudioProcessorValueTreeState& apvts)
-    : apvts(apvts), processor(p), mBeatBlock(p, *this), mMetronomeSetupBlock(apvts)
+    : apvts(apvts), processor(p), mBeatBlock(p, *this), mMetronomeSetupBlock(apvts,p)
 {
     addAndMakeVisible(openCloseButton);
     addAndMakeVisible(bpmSlider);
@@ -34,10 +34,6 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
     addAndMakeVisible(mBeatBlock);
     mMetronomeSetupBlock.setVisible(false);
     addChildComponent(mMetronomeSetupBlock);
-
-    volumeLabel.setText("volume", juce::dontSendNotification);
-    pitchShiftLabel.setText("pitchShift",juce::dontSendNotification);
-    bpmLabel.setText("bpm", juce::dontSendNotification);
 
     openCloseButton.onClick = [this] {
         auto isOpenState = openCloseButton.getToggleState();
@@ -179,7 +175,7 @@ void metronomeMachineEditor::setup(bool setupState){
 
     mMetronomeSetupBlock.setVisible(setupState);
 
-    // processor.isOpen.store(!setupState);
+    processor.isSetup.store(setupState);
 
 }
 
@@ -241,8 +237,8 @@ void BeatBlock::timerCallback(){
     repaint();
 }
 
-MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts)
-    :apvts(apvts){
+MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts,metronomeMachineProcessor& p)
+    :apvts(apvts),processor(p){
 
     addAndMakeVisible(stressLabel);
     addAndMakeVisible(stressComboBox);
@@ -254,14 +250,13 @@ MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apv
     addAndMakeVisible(timeSigBox);
 
     addAndMakeVisible(returnButton);
-    addAndMakeVisible(stressTryListenButton);
-    addAndMakeVisible(secondStressTryListenButton);
-    addAndMakeVisible(lightTryListenButton);
-
-    stressLabel.setText(U("强音"), juce::dontSendNotification);
-    secondStressLabel.setText(U("次强音"), juce::dontSendNotification);
-    lightLabel.setText(U("弱音"), juce::dontSendNotification);
-    timeSigLabel.setText(U("拍号"), juce::dontSendNotification);
+    
+    for(int index = 0; index < 3; index++){
+        addAndMakeVisible(tryListenButtons[index]);
+        tryListenButtons[index].onClick = [this,index](){
+            processor.tryListenTone[index].store(true);
+        };
+    }
 
     const juce::StringArray toneNames {
         "Agogo", "Castanets", "close hat", "drum brush",
@@ -349,17 +344,17 @@ void MetronomeSetupBlock::resized(){
     stressLabel.setBounds(stressRect.removeFromLeft(80));
     stressComboBox.setBounds(stressRect.removeFromLeft(250));
     stressRect.removeFromLeft(10);
-    stressTryListenButton.setBounds(stressRect.removeFromLeft(60));
+    tryListenButtons[2].setBounds(stressRect.removeFromLeft(60));
 
     secondStressLabel.setBounds(secondStressRect.removeFromLeft(80));
     secondStressBox.setBounds(secondStressRect.removeFromLeft(250));
     secondStressRect.removeFromLeft(10);
-    secondStressTryListenButton.setBounds(secondStressRect.removeFromLeft(60));
+    tryListenButtons[1].setBounds(secondStressRect.removeFromLeft(60));
 
     lightLabel.setBounds(lightRect.removeFromLeft(80));
     lightBox.setBounds(lightRect.removeFromLeft(250));
     lightRect.removeFromLeft(10);
-    lightTryListenButton.setBounds(lightRect.removeFromLeft(60));
+    tryListenButtons[0].setBounds(lightRect.removeFromLeft(60));
 
     timeSigLabel.setBounds(timeSigRect.removeFromLeft(80));
     timeSigBox.setBounds(timeSigRect.removeFromLeft(250));
@@ -370,6 +365,11 @@ metronomeMachineProcessor::metronomeMachineProcessor(juce::AudioProcessorValueTr
     apvts(apvts)
 {
     registerAudioFile();
+}
+metronomeMachineProcessor::~metronomeMachineProcessor(){
+    for(auto ptr : toneVector){
+        delete ptr;
+    }
 }
 
 void metronomeMachineProcessor::registerAudioFile(){
@@ -533,6 +533,58 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
         smoothedBypassGain.setTargetValue(0.0f);
     }else{
         smoothedBypassGain.setTargetValue(1.0f);
+    }
+
+    if(isSetup.load()){//试听逻辑
+
+        int toneLength[3];//每一种音色的长度
+
+        for(int i = 0; i < 3; i++){
+            toneLength[i] = toneVector[i]->buffer.getNumSamples();
+        }//每种音色包的长度
+
+        for(int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++){
+
+            float gain{0.0f};
+            
+            for(int toneIndex = 0; toneIndex < 3; toneIndex++){//弱音，次强音，强音
+                if(tryListenTone[toneIndex].load()){
+
+                    tryListenTone[toneIndex].store(false);//这个变量和UI界面的按钮通信
+
+                    // tryListenTimer[tryListenTimerIndex][1]++;//达到音色包长度后这个数值归零
+                    tryListenTimer[tryListenTimerIndex].index = toneIndex;
+                    tryListenTimer[tryListenTimerIndex].isPlay = true;//这个变量只作用在DSP循环中
+
+                    // if(tryListenTimer[tryListenTimerIndex][1] >= toneLength[tryListenTimer[tryListenTimerIndex][0]]){
+                    //     tryListenTimer[tryListenTimerIndex][1] = 0;//达到最大长度后归零
+                    // }//把长度递增注释掉是因为这个for循环只是用来发送开始信号
+
+                    tryListenTimerIndex++;
+                    tryListenTimerIndex = tryListenTimerIndex % 10;//循环缓冲区维护
+                }
+            }
+            for(int i = 0; i < 10; i++){//把10个通道的增益叠加到最终增益上面
+                if(tryListenTimer[i].isPlay){
+                    auto* toneData = toneVector[tryListenTimer[i].index]->buffer.getReadPointer(0);
+                    gain += toneData[tryListenTimer[i].hadWalkedDistance];
+
+                    tryListenTimer[i].hadWalkedDistance++;
+                    if(tryListenTimer[i].hadWalkedDistance >= toneLength[tryListenTimer[i].index]){
+                        tryListenTimer[i].hadWalkedDistance = 0;
+                        tryListenTimer[i].isPlay = false;
+                    }
+                }
+
+                
+            }
+
+            for(int ch = 0; ch < buffer.getNumChannels(); ch++){
+                auto* channelData = buffer.getWritePointer(ch);
+                channelData[sampleIndex] += gain;
+            }
+        }
+        return;
     }
 
     if(smoothedBypassGain.getTargetValue() == 1.0f && smoothedBypassGain.getCurrentValue() > 0.95f) return;

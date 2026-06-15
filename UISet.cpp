@@ -1,5 +1,6 @@
 #include "UISet.h"
 #include "juce_core/juce_core.h"
+#include "juce_events/juce_events.h"
 #include "juce_graphics/juce_graphics.h"
 #include "juce_gui_basics/juce_gui_basics.h"
 
@@ -182,7 +183,7 @@ void YLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width,
     g.fillPath(hadWalkedPath);
 }
 
-YLabel::YLabel() 
+YLabel::YLabel(juce::String text) 
 {
     // 在构造函数里设置默认样式
     // 使用最新的 FontOptions (JUCE 8+)
@@ -190,6 +191,7 @@ YLabel::YLabel()
     
     setColour (juce::Label::textColourId, juce::Colours::black);
     setJustificationType (juce::Justification::centred);
+    setText(text, juce::dontSendNotification);
     
 }
 

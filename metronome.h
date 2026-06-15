@@ -57,8 +57,21 @@ private:
     std::vector<ToneBuffer*> toneVector{3};//这个是选择好了的强音次强音弱音音色
     juce::AudioProcessorValueTreeState& apvts;//apvts都是设置在全局中的,所以processor和editor都要使用引用
 
+    struct tryListenTimerInfo{
+        int index{0};
+        int hadWalkedDistance{0};
+        bool isPlay{false};
+    };
+
+    tryListenTimerInfo tryListenTimer[10];
+    int tryListenTimerIndex{0};
+    //分配10的内存是因为一个音色包为将近200ms，就算使用连点器也很难达到20ms以内
+
 public:
 
+    std::atomic<bool> tryListenTone[3]{0,0,0};
+
+    std::atomic<bool> isSetup{false};//是否在设置界面，设置界面有试听功能
     std::atomic<bool> isOpen{false};
     std::atomic<int> currentBeat{-1};//记录现在在哪一个节拍(最大数值为metronomeTimeSig.size() - 1)
     //-1表示暂停状态
@@ -69,7 +82,7 @@ public:
     double getSampleRate() const{return currentSampleRate;}
     //	这个节拍器中不做juce::FileChooser（文件选择），用户只允许通过comboBox选择程序中的预设音色
     void registerAudioFile();//将**所有音色**注册到程序中
-    
+
     void resetMetronome();//重置节拍器状态(在手动暂停和进入节拍器设置页面调用)
     void beginMetronome();//开始调用节拍器(在点击播放按钮时调用)
 
@@ -82,7 +95,7 @@ public:
     void produceMetronome(juce::AudioBuffer<float>& buffer);//音频线程调用，正式启用节拍器，返回一个增益值大小，直接加在原始音频流上面
 
     explicit metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts);
-    ~metronomeMachineProcessor() = default;
+    ~metronomeMachineProcessor();
 };
 
 class metronomeMachineEditor; // 前向声明
@@ -112,6 +125,7 @@ public:
 class MetronomeSetupBlock : public juce::Component{//节拍器的设置界面
 private:
     juce::AudioProcessorValueTreeState& apvts;
+    metronomeMachineProcessor& processor;
 
     yTextButton returnButton{U("返回")};
 
@@ -120,14 +134,12 @@ private:
     yComboBox lightBox;
     yComboBox timeSigBox;
 
-    YLabel stressLabel;
-    YLabel secondStressLabel;
-    YLabel lightLabel;
-    YLabel timeSigLabel;
+    YLabel stressLabel{U("强音")};
+    YLabel secondStressLabel{U("次强音")};
+    YLabel lightLabel{U("弱音")};
+    YLabel timeSigLabel{U("拍号")};
 
-    yTextButton stressTryListenButton{U("试听")};
-    yTextButton secondStressTryListenButton{U("试听")};
-    yTextButton lightTryListenButton{U("试听")};//试听按钮
+    yTextButton tryListenButtons[3]{U("试听"),U("试听"),U("试听")};
 
     juce::Rectangle<int> DIYRect;
 
@@ -140,7 +152,7 @@ public:
     yTextButton& getReturnButton(){return returnButton;}
     yComboBox& getTimeSigBox(){return timeSigBox;}
     
-    explicit MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts);
+    explicit MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts,metronomeMachineProcessor &);
     ~MetronomeSetupBlock() = default;
 };
 
@@ -153,9 +165,9 @@ private:
 
     yTextButton setupButton{"metronome setup"};
 
-    YLabel volumeLabel;
-    YLabel bpmLabel;
-    YLabel pitchShiftLabel;
+    YLabel volumeLabel{"volume"};
+    YLabel bpmLabel{"bpm"};
+    YLabel pitchShiftLabel{"pitch-shift"};
 
     verticalSlider volumeSlider;
     verticalSlider bpmSlider;

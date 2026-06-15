@@ -43,7 +43,7 @@ struct YLookAndFeel : public juce::LookAndFeel_V4{
 
 struct YLabel : public juce::Label
 {
-    YLabel();
+    YLabel(juce::String text);
     
 };
 
