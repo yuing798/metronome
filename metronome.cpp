@@ -15,6 +15,7 @@
 #include "table.h"
 #include <JuceHeader.h>
 #include <cmath>
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <vector>
@@ -383,6 +384,7 @@ DIYArea::DIYArea(){
         }
         numBeats++;
         toneVector.push_back(-1);
+        resized();
         repaint();
     };
     mPlusAndMinusButton.yMinusButton.onClick = [this](){
@@ -391,7 +393,7 @@ DIYArea::DIYArea(){
         }
         numBeats--;
         toneVector.pop_back();
-        // resized();//这里应该换成repaint,因为resized只有整体窗口重新渲染后才起作用
+        resized();
         repaint();
     };
 }
@@ -404,6 +406,20 @@ void DIYArea::resized(){
     DIYBeatBlock = local.removeFromTop(height * 0.5f);//上面一半的区域给人看
 
     auto width = local.getWidth();
+
+    auto tempBeatBlock = DIYBeatBlock;//防止对原有矩形破坏性操作
+    auto beatLength = width * 1.0f / numBeats;
+    beatRects.clear();
+    for(int i = 0; i < numBeats; i++){
+        // auto eachBeatRect = DIYBeatBlock.removeFromLeft(beatLength).toFloat();
+        // eachBeatRect.removeFromLeft(3.0f);
+        // g.fillRect(eachBeatRect);
+        //把上面这段话注释掉的原因是removeFrom函数是破坏性的
+
+        auto eachBeatRect = tempBeatBlock.removeFromLeft(beatLength).toFloat();
+        eachBeatRect.removeFromLeft(3.0f);
+        beatRects.push_back(eachBeatRect);
+    }
 
     auto buttonHeight = local.getHeight();
     float x1_3 = width * 0.33333f;//三分之一的位置放置减号
@@ -433,25 +449,11 @@ void DIYArea::resized(){
 
 void DIYArea::paint(juce::Graphics& g){
 
-    g.setColour(colorArray[0]);
-
-    // for(auto& beatRect : beatRects){
-    //     g.fillRect(beatRect);
-    // }
-    auto width = DIYBeatBlock.getWidth();
-
-    auto beatLength = width * 1.0f / numBeats;
-    auto tempBeatBlock = DIYBeatBlock;//防止对原有矩形破坏性操作
-    for(int i = 0; i < numBeats; i++){
-        // auto eachBeatRect = DIYBeatBlock.removeFromLeft(beatLength).toFloat();
-        // eachBeatRect.removeFromLeft(3.0f);
-        // g.fillRect(eachBeatRect);
-        //把上面这段话注释掉的原因是removeFrom函数是破坏性的
-
-        auto eachBeatRect = tempBeatBlock.removeFromLeft(beatLength).toFloat();
-        eachBeatRect.removeFromLeft(3.0f);
-        g.fillRect(eachBeatRect);
+    for(size_t i = 0; i < toneVector.size(); i++){
+        g.setColour(colorArray[toneVector[i] + 1]);//记住colorArray的索引从0开始，而toneVector[i]可以取值到-1
+        g.fillRect(beatRects[i]);
     }
+    
 }
 
 metronomeMachineProcessor::metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts)

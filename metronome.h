@@ -6,6 +6,7 @@
 #include "juce_events/juce_events.h"
 #include "juce_graphics/juce_graphics.h"
 #include "juce_gui_basics/juce_gui_basics.h"
+#include <array>
 #include <atomic>
 #include <memory>
 #include <string>
@@ -127,13 +128,15 @@ class DIYArea : public juce::Component{//这地方是试听专用区域，不提
 
 private:
 
-    juce::Colour colorArray[4]{ycolor.midGrey,juce::Colours::green,juce::Colours::orange,juce::Colours::red};
+    std::array<juce::Colour, 4> colorArray{ycolor.midGrey,juce::Colours::green,juce::Colours::orange,juce::Colours::red};
+    //注意这边索引从0开始，而不发声应该索引从-1开始
 
     PlayStopButton mPlayStopButton;
     plusAndMinusButton mPlusAndMinusButton;
     
     std::vector<int> toneVector{-1,-1,-1,-1};//储存音色索引，2为红色，代表强拍，-1为灰色，代表不发声
     //现在先存储四个-1,做个测试,待会再改
+    std::vector<juce::Rectangle<float>> beatRects;//这里不写固定16大小的原因是因为每次加减运算的时候每个矩形的布局都会发生改变
 
     int numBeats{4};//现在有几拍，默认四拍
     yTextButton tipButton{"?"};//鼠标悬停显示说明
