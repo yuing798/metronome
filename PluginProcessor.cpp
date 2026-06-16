@@ -112,21 +112,40 @@ bool AudioPluginAudioProcessor::isBusesLayoutSupported (const BusesLayout& layou
 void AudioPluginAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
-    std::unique_ptr<juce::XmlElement> xml (state.createXml());
-    copyXmlToBinary (*xml, destData);
+    // std::unique_ptr<juce::XmlElement> xml (state.createXml());
+    // copyXmlToBinary (*xml, destData);
+
+    //创建一个内存输出流，直接绑定到 JUCE 的 destData 上
+    juce::MemoryOutputStream stream (destData, false);
+    
+    //用 writeToStream 把整棵树压缩成纯二进制写进去
+    state.writeToStream (stream);
 }
 
 //加载缓存的插件参数状态，当用户加载 DAW 工程或预设时调用，你应该在这里从 data 中恢复插件的参数状态
 void AudioPluginAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    std::unique_ptr<juce::XmlElement> xmlState (
-        getXmlFromBinary (data, sizeInBytes));
+    // std::unique_ptr<juce::XmlElement> xmlState (
+    //     getXmlFromBinary (data, sizeInBytes));
 
-    if (xmlState != nullptr && xmlState->hasTagName (
-        apvts.state.getType())){
-            apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
-        }
+    // if (xmlState != nullptr && xmlState->hasTagName (
+    //     apvts.state.getType())){
+    //         apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
+    //     }
         
+    // 1. 🌟 核心：直接读取纯二进制数据流
+    juce::MemoryInputStream stream (data, static_cast<size_t> (sizeInBytes), false);
+
+    // 2. 🌟 逆向恢复：直接从流里读取并重建整个 ValueTree
+    auto loadedTree = juce::ValueTree::readFromStream (stream);
+
+    if (loadedTree.isValid() && loadedTree.hasType (apvts.state.getType()))
+    {
+        apvts.replaceState (loadedTree);
+
+        // 3. 【照常】：拔出你的自定义数组
+        // if (apvts.state.hasProperty ("myCustomBeatPattern")) { /* 恢复数组逻辑 */ }
+    }
 }
 
 //==============================================================================
