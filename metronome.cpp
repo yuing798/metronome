@@ -375,6 +375,16 @@ DIYArea::DIYArea(){
     addAndMakeVisible(mPlusAndMinusButton.yPlusButton);
     addAndMakeVisible(mPlusAndMinusButton.yMinusButton);
     addAndMakeVisible(tipButton);
+    for(int i = 0; i < 16; i++){
+        addAndMakeVisible(buttons[i]);
+
+        buttons[i].onClick = [this,i](){
+            toneVector[i] ++;
+            if(toneVector[i] > 2){//2代表重音，再网上就返回不发声对应的-1索引
+                toneVector[i] -= 4;
+            }
+        };
+    }
 
     tipButton.setTooltip (U("点击改变矩形颜色：\n红色:强音\n橙色:次强音\n绿色:弱音\n灰色:不发声\n加减号:改变小节拍数"));
 
@@ -419,6 +429,7 @@ void DIYArea::resized(){
         auto eachBeatRect = tempBeatBlock.removeFromLeft(beatLength).toFloat();
         eachBeatRect.removeFromLeft(3.0f);
         beatRects.push_back(eachBeatRect);
+        buttons[i].setBounds(eachBeatRect.toNearestInt());
     }
 
     auto buttonHeight = local.getHeight();

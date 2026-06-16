@@ -136,7 +136,8 @@ private:
     
     std::vector<int> toneVector{-1,-1,-1,-1};//储存音色索引，2为红色，代表强拍，-1为灰色，代表不发声
     //现在先存储四个-1,做个测试,待会再改
-    std::vector<juce::Rectangle<float>> beatRects;//这里不写固定16大小的原因是因为每次加减运算的时候每个矩形的布局都会发生改变
+    std::vector<juce::Rectangle<float>> beatRects;//存储每个拍子对应的矩形位置
+    std::array<noneButton,16> buttons;
 
     int numBeats{4};//现在有几拍，默认四拍
     yTextButton tipButton{"?"};//鼠标悬停显示说明

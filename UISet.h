@@ -90,3 +90,7 @@ struct plusAndMinusButton{
     plusButton yPlusButton;
     minusButton yMinusButton;
 };//因为加减号按钮肯定是成对出现的
+
+struct noneButton : public juce::ToggleButton{//这个按钮只允许点击，没其他用处了，在UI界面什么都不显示
+    void paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
+};

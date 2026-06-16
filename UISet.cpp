@@ -305,7 +305,7 @@ void minusButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlig
     if(shouldDrawButtonAsHighlighted) g.fillAll();
     g.setColour(ycolor.drakGrey);
     if(shouldDrawButtonAsDown) g.fillAll();
-    
+
     auto local = getLocalBounds().reduced(getWidth() / 4.0f);
     auto width = local.getWidth();
     auto height = local.getHeight();
@@ -331,3 +331,7 @@ void minusButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlig
 
 
 }//单纯就是把加号的那一竖给去除，所以直接把加号的逻辑注释一部分就可以了
+
+void noneButton::paintButton (juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown){
+
+}
