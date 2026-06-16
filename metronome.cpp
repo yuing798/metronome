@@ -421,6 +421,7 @@ void DIYArea::resized(){
     auto beatLength = width * 1.0f / numBeats;
     beatRects.clear();
     for(int i = 0; i < numBeats; i++){
+
         // auto eachBeatRect = DIYBeatBlock.removeFromLeft(beatLength).toFloat();
         // eachBeatRect.removeFromLeft(3.0f);
         // g.fillRect(eachBeatRect);
@@ -430,6 +431,11 @@ void DIYArea::resized(){
         eachBeatRect.removeFromLeft(3.0f);
         beatRects.push_back(eachBeatRect);
         buttons[i].setBounds(eachBeatRect.toNearestInt());
+    }
+    
+    // 把超出 numBeats 的按钮全部隐藏/归零，防止旧布局残留导致点击越界
+    for(int i = numBeats; i < 16; i++){
+        buttons[i].setBounds(0, 0, 0, 0);
     }
 
     auto buttonHeight = local.getHeight();
@@ -460,7 +466,7 @@ void DIYArea::resized(){
 
 void DIYArea::paint(juce::Graphics& g){
 
-    for(size_t i = 0; i < toneVector.size(); i++){
+    for(int i = 0; i < numBeats; i++){
         g.setColour(colorArray[toneVector[i] + 1]);//记住colorArray的索引从0开始，而toneVector[i]可以取值到-1
         g.fillRect(beatRects[i]);
     }
