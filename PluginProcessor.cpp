@@ -67,7 +67,7 @@ void AudioPluginAudioProcessor::releaseResources()
 
 }
 
-//当用户保存 DAW 工程或保存预设时调用，你应该在这里将插件的参数状态保存到 destData 中
+//序列化
 void AudioPluginAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     juce::ValueTree appTree(TotalAppId);//总根节点
@@ -79,7 +79,7 @@ void AudioPluginAudioProcessor::getStateInformation (juce::MemoryBlock& destData
     appTree.writeToStream(stream);
 }
 
-//加载缓存的插件参数状态，当用户加载 DAW 工程或预设时调用，你应该在这里从 data 中恢复插件的参数状态
+//反序列化
 void AudioPluginAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
         
@@ -96,7 +96,7 @@ void AudioPluginAudioProcessor::setStateInformation (const void* data, int sizeI
 
         auto audioArrayTree = appTree.getChildWithName(AudioArrayId);
         if(audioArrayTree.isValid()){
-            
+
         }
     }
 }

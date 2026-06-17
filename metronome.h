@@ -23,13 +23,10 @@ private:
     // 因为一个音色文件的采样点总数一般不会占满一个拍子，这个音色文件播放完成就没有节拍器的声音了，等到下一个拍子开始再播放节拍器声音
     double samplesCount{0.0};//这个和atomicSamplesCount的区别是这个变量一直更新，下面那个变量只有当采样点计算积累到一定值后才更新
     
-    std::vector<int> metronomeTimeSigVector;//节拍器拍号状态，比如四四拍就存储{2,0,1,0},八六拍就存储{2,0,0,1,0,0}
-
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> 
         smoothedBpm,
         smoothedGainDB,
         smoothedPitchShift
-        // smoothedBypassGain//节拍器无须开启关闭时淡入淡出
     ;
 
     int stressID{1};
@@ -46,7 +43,7 @@ private:
     double currentSampleRate{defaultSampleRate};
     int numChannels{2};
     float currentGain{1.0f};
-    int currentToneIndex{2};//第一拍一定是强音
+    int currentToneIndex{2};
     int currentToneLength{0};
     
     struct ToneBuffer{
@@ -64,11 +61,13 @@ private:
         bool isPlay{false};
     };
 
-    tryListenTimerInfo tryListenTimer[10];
+    tryListenTimerInfo tryListenTimer[5];
     int tryListenTimerIndex{0};
-    //分配10的内存是为了防止某些傻逼拿震动棒充当连点器，导致爆音后又来找我问题
+    //分配5的内存是为了防止某些傻逼拿震动棒充当连点器，导致爆音后又来找我问题
 
 public:
+    std::vector<int> metronomeTimeSigVector;//节拍器拍号状态，比如四四拍就存储{2,0,1,0},八六拍就存储{2,0,0,1,0,0}
+    std::atomic<std::shared_ptr<std::vector<int>>> diyVector;//将diy设置的toneVector进行通信
 
     std::atomic<bool> tryListenTone[3]{0,0,0};
 
@@ -97,6 +96,7 @@ public:
 
     void tryListen(juce::AudioBuffer<float>&);//这个是在做音色试听
     void tryListenTimeSig(juce::AudioBuffer<float>&);//这个是在做自定义拍号试听
+    // std::atomic<bool> isTryListenONClick{false};
 
     explicit metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts);
     ~metronomeMachineProcessor();
@@ -127,6 +127,7 @@ public:
 class DIYArea : public juce::Component{//这地方是试听专用区域，不提供bpm和音量改动功能
 
 private:
+    metronomeMachineProcessor& processor;
 
     std::array<juce::Colour, 4> colorArray{ycolor.midGrey,juce::Colours::green,juce::Colours::orange,juce::Colours::red};
     //注意这边索引从0开始，而不发声应该索引从-1开始
@@ -134,8 +135,7 @@ private:
     PlayStopButton mPlayStopButton;
     plusAndMinusButton mPlusAndMinusButton;
     
-    std::vector<int> toneVector{-1,-1,-1,-1};//储存音色索引，2为红色，代表强拍，-1为灰色，代表不发声
-    //现在先存储四个-1,做个测试,待会再改
+    
     std::vector<juce::Rectangle<float>> beatRects;//存储每个拍子对应的矩形位置
     std::array<noneButton,16> buttons;
 
@@ -144,9 +144,12 @@ private:
     juce::Rectangle<int> DIYBeatBlock;
 
 public:
+    std::vector<int> toneVector{0,0,0,0};//储存音色索引，2为红色，代表强拍，-1为灰色，代表不发声
     void resized() override;
     void paint(juce::Graphics& g) override;
-    DIYArea();
+    explicit DIYArea(metronomeMachineProcessor&);
+
+    void saveDIYVector();//保存自定义的音色数组，在返回的时候调用
 };
 
 class MetronomeSetupBlock : public juce::Component{//节拍器的设置界面
@@ -180,8 +183,10 @@ private:
     // BeatBlock beatBlock4DIY;//DIY拍号区域
     //注释掉的原因是除了进度条还要开始播放按钮
 
-    DIYArea myDIYArea;
+    
 public:
+    DIYArea myDIYArea;
+
     void resized() override;
     yTextButton& getReturnButton(){return returnButton;}
     void updateBeatBlockState();

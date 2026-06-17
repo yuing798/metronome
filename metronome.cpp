@@ -58,6 +58,9 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
 
     mMetronomeSetupBlock.getReturnButton().onClick = [this]{
         setup(false);
+        
+        mMetronomeSetupBlock.myDIYArea.saveDIYVector();
+        mMetronomeSetupBlock.updateBeatBlockState();//改为返回时再更新主界面的beat数目
     };//因为设置界面本质是节拍器主页面的子组件，二者不是平行状态，所以把返回按键放在主界面的构造函数中比较合适
 
     bpmAttachment = std::make_unique<SliderAttachment>(
@@ -209,7 +212,7 @@ void BeatBlock::timerCallback(){
 }
 
 MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts,metronomeMachineProcessor& p,BeatBlock &b)
-    :apvts(apvts),processor(p),mBeatBlock(b){
+    :apvts(apvts),processor(p),mBeatBlock(b),myDIYArea(p){
 
     addAndMakeVisible(stressLabel);
     addAndMakeVisible(stressComboBox);
@@ -280,7 +283,7 @@ MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apv
     
 
     timeSigBox.onChange = [this]{
-        updateBeatBlockState();
+        
         setDIYVisible();
     };
     // std::cout << timeSigBox.getSelectedId();
@@ -310,6 +313,9 @@ void MetronomeSetupBlock::updateBeatBlockState(){
             break;
         case 4:
             mBeatBlock.getNumBeats() = 6;
+            break;
+        case 5:
+            mBeatBlock.getNumBeats() = static_cast<int>( myDIYArea.toneVector.size());
             break;
         default:
             break;
@@ -370,7 +376,8 @@ void MetronomeSetupBlock::resized(){
     timeSigLabel.setBounds(timeSigRect.removeFromLeft(80));
     timeSigBox.setBounds(timeSigRect.removeFromLeft(250));
 }
-DIYArea::DIYArea(){
+DIYArea::DIYArea(metronomeMachineProcessor& p)
+    :processor(p){
     addAndMakeVisible(mPlayStopButton);
     addAndMakeVisible(mPlusAndMinusButton.yPlusButton);
     addAndMakeVisible(mPlusAndMinusButton.yMinusButton);
@@ -406,6 +413,7 @@ DIYArea::DIYArea(){
         resized();
         repaint();
     };
+    processor.diyVector.store(std::make_shared<std::vector<int>>(toneVector));//在构造函数中先赋值，防止空指针崩溃
 }
 
 void DIYArea::resized(){
@@ -466,11 +474,17 @@ void DIYArea::resized(){
 
 void DIYArea::paint(juce::Graphics& g){
 
+    if(beatRects.size() != static_cast<size_t>(numBeats)) return;//防止resized()还没被调用时越界崩溃
+
     for(int i = 0; i < numBeats; i++){
         g.setColour(colorArray[toneVector[i] + 1]);//记住colorArray的索引从0开始，而toneVector[i]可以取值到-1
         g.fillRect(beatRects[i]);
     }
-    
+
+}
+
+void DIYArea::saveDIYVector(){//按下返回按钮的时候调用
+    processor.diyVector.store(std::make_shared<std::vector<int>>(toneVector));
 }
 
 metronomeMachineProcessor::metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts)
@@ -596,7 +610,6 @@ void metronomeMachineProcessor::prepareToPlay(double targetSampleRate,int target
     smoothedBpm.reset(currentSampleRate,0.05);
     smoothedGainDB.reset(currentSampleRate,0.05);
     smoothedPitchShift.reset(currentSampleRate,0.05);
-    // smoothedBypassGain.reset(currentSampleRate,0.05);
 
     for(auto& toneBuffer : presetTonesLibrary){
         if(originSampleRate != targetSampleRate){
@@ -629,8 +642,10 @@ void metronomeMachineProcessor::beginMetronome(){
     isPlayTone = true;
     samplesCount = 0.0;
     sampleReadIndex = 0;
+    // currentToneIndex = 2;//加入了自定义逻辑后，第一个音不一定是强拍
+    currentToneIndex = metronomeTimeSigVector[currentBeat.load()];
     currentToneLength = toneVector[currentToneIndex]->buffer.getNumSamples();
-    currentToneIndex = 2;
+    
     isOpen.store(true);
 }
 
@@ -640,26 +655,18 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
     
     syncParametersFromAPVTS();
 
-    // if(isOpen.load()){
-    //     smoothedBypassGain.setTargetValue(0.0f);
-    // }else{
-    //     smoothedBypassGain.setTargetValue(1.0f);
-    // }
-
     if(isSetup.load()){//试听逻辑
 
         tryListen(buffer);
         return;
     }
 
-    // if(smoothedBypassGain.getTargetValue() == 1.0f && smoothedBypassGain.getCurrentValue() > 0.95f) return;
     if(!isOpen.load()) return;
 
     for(int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++){
         float currentBpm = smoothedBpm.getNextValue();//现在的bpm大小
         float currentGainDB = smoothedGainDB.getNextValue();//现在的音量增益
         if(smoothedGainDB.isSmoothing()) currentGain = juce::Decibels::decibelsToGain(currentGainDB);//对数运算太伤cpu性能了
-        // float currentBypassGain = smoothedBypassGain.getNextValue();
 
         int currentBeatIndex = currentBeat.load();//现在在第几拍
         
@@ -674,7 +681,11 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
             currentBeat.store(currentBeatIndex);
 
             currentToneIndex = metronomeTimeSigVector[currentBeatIndex];
-            currentToneLength = toneVector[currentToneIndex]->buffer.getNumSamples();
+            if(currentToneIndex != -1){
+                currentToneLength = toneVector[currentToneIndex]->buffer.getNumSamples();
+            }else{
+                currentToneLength = 0;
+            }
 
             isPlayTone = true;
             sampleReadIndex = 0;//这个变量直接归零的原因是音色包的长度一定比beatSamplesInterval短
@@ -687,7 +698,7 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
         }
 
         float sample = 0.0f;
-        if(isPlayTone){
+        if(isPlayTone && (currentToneIndex!= -1)){//-1代表不发声
             auto* toneData = toneVector[currentToneIndex]->buffer.getReadPointer(0);
             sample = toneData[sampleReadIndex];
             sampleReadIndex++;
@@ -724,19 +735,15 @@ void metronomeMachineProcessor::tryListen(juce::AudioBuffer<float>& buffer){
 
                 tryListenTone[toneIndex].store(false);//这个变量和UI界面的按钮通信
 
-                // tryListenTimer[tryListenTimerIndex][1]++;//达到音色包长度后这个数值归零
                 tryListenTimer[tryListenTimerIndex].index = toneIndex;
+                tryListenTimer[tryListenTimerIndex].hadWalkedDistance = 0;//复用槽时必须归零，防止残余值越界
                 tryListenTimer[tryListenTimerIndex].isPlay = true;//这个变量只作用在DSP循环中
 
-                // if(tryListenTimer[tryListenTimerIndex][1] >= toneLength[tryListenTimer[tryListenTimerIndex][0]]){
-                //     tryListenTimer[tryListenTimerIndex][1] = 0;//达到最大长度后归零
-                // }//把长度递增注释掉是因为这个for循环只是用来发送开始信号
-
                 tryListenTimerIndex++;
-                tryListenTimerIndex = tryListenTimerIndex % 10;//循环缓冲区维护
+                tryListenTimerIndex = tryListenTimerIndex % 5;//循环缓冲区维护
             }
         }
-        for(int i = 0; i < 10; i++){//把10个通道的增益叠加到最终增益上面
+        for(int i = 0; i < 5; i++){//把5个通道的增益叠加到最终增益上面
             if(tryListenTimer[i].isPlay){
                 auto* toneData = toneVector[tryListenTimer[i].index]->buffer.getReadPointer(0);
                 gain += toneData[tryListenTimer[i].hadWalkedDistance];
@@ -799,21 +806,21 @@ void metronomeMachineProcessor::updateTimeSigID(int id){
     //反正在暂停状态才会更新，我为什么要管他是不是在processBlock中分配内存
     switch(id){
         case 0:
-            metronomeTimeSigVector.resize(2);
             metronomeTimeSigVector = {2,0};
             break;
         case 1:
-            metronomeTimeSigVector.resize(3);
             metronomeTimeSigVector = {2,0,0};
             break;
         case 2:
-            metronomeTimeSigVector.resize(4);
             metronomeTimeSigVector = {2,0,1,0};
             break;
         case 3:
-            metronomeTimeSigVector.resize(6);
             metronomeTimeSigVector = {2,0,0,1,0,0};
             break;
+        case 4:
+            metronomeTimeSigVector = *diyVector.load();
+            break;
+
         default:
             break;
     }
