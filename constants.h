@@ -32,6 +32,11 @@ using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
 using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
 using ComboBoxAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
+//用来序列化的ID
+static constexpr const char* TotalAppId{"TotalAppId"};
+static constexpr const char* UICacheId{"UICacheId"};
+static constexpr const char* AudioArrayId{"AudioArrayId"};//用来存储音频数组,因为数组不能直接交给APVTS管理
+
 //这个函数支持中文字符显示
 inline juce::String U(const char* str) {
     return juce::String::fromUTF8(str);

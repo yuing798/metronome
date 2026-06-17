@@ -28,8 +28,8 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> 
         smoothedBpm,
         smoothedGainDB,
-        smoothedPitchShift,
-        smoothedBypassGain
+        smoothedPitchShift
+        // smoothedBypassGain//节拍器无须开启关闭时淡入淡出
     ;
 
     int stressID{1};
@@ -47,7 +47,7 @@ private:
     int numChannels{2};
     float currentGain{1.0f};
     int currentToneIndex{2};//第一拍一定是强音
-    int currentToneLength;
+    int currentToneLength{0};
     
     struct ToneBuffer{
         juce::AudioBuffer<float> buffer;

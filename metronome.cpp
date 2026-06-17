@@ -432,7 +432,7 @@ void DIYArea::resized(){
         beatRects.push_back(eachBeatRect);
         buttons[i].setBounds(eachBeatRect.toNearestInt());
     }
-    
+
     // 把超出 numBeats 的按钮全部隐藏/归零，防止旧布局残留导致点击越界
     for(int i = numBeats; i < 16; i++){
         buttons[i].setBounds(0, 0, 0, 0);
@@ -596,7 +596,7 @@ void metronomeMachineProcessor::prepareToPlay(double targetSampleRate,int target
     smoothedBpm.reset(currentSampleRate,0.05);
     smoothedGainDB.reset(currentSampleRate,0.05);
     smoothedPitchShift.reset(currentSampleRate,0.05);
-    smoothedBypassGain.reset(currentSampleRate,0.05);
+    // smoothedBypassGain.reset(currentSampleRate,0.05);
 
     for(auto& toneBuffer : presetTonesLibrary){
         if(originSampleRate != targetSampleRate){
@@ -640,11 +640,11 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
     
     syncParametersFromAPVTS();
 
-    if(isOpen.load()){
-        smoothedBypassGain.setTargetValue(0.0f);
-    }else{
-        smoothedBypassGain.setTargetValue(1.0f);
-    }
+    // if(isOpen.load()){
+    //     smoothedBypassGain.setTargetValue(0.0f);
+    // }else{
+    //     smoothedBypassGain.setTargetValue(1.0f);
+    // }
 
     if(isSetup.load()){//试听逻辑
 
@@ -652,13 +652,14 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
         return;
     }
 
-    if(smoothedBypassGain.getTargetValue() == 1.0f && smoothedBypassGain.getCurrentValue() > 0.95f) return;
+    // if(smoothedBypassGain.getTargetValue() == 1.0f && smoothedBypassGain.getCurrentValue() > 0.95f) return;
+    if(!isOpen.load()) return;
 
     for(int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++){
         float currentBpm = smoothedBpm.getNextValue();//现在的bpm大小
         float currentGainDB = smoothedGainDB.getNextValue();//现在的音量增益
         if(smoothedGainDB.isSmoothing()) currentGain = juce::Decibels::decibelsToGain(currentGainDB);//对数运算太伤cpu性能了
-        float currentBypassGain = smoothedBypassGain.getNextValue();
+        // float currentBypassGain = smoothedBypassGain.getNextValue();
 
         int currentBeatIndex = currentBeat.load();//现在在第几拍
         
@@ -694,7 +695,7 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
         for(int channel = 0; channel < numChannels; channel++){
             auto* originChannelData = buffer.getWritePointer(channel);
             originChannelData[sampleIndex] = sample * currentGain;
-            originChannelData[sampleIndex] *= (1.0f - currentBypassGain);
+            // originChannelData[sampleIndex] *= (1.0f - currentBypassGain);
         }
 
         if(samplesCount > static_cast<int>(currentSampleRate/30.0)){
