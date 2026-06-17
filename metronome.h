@@ -96,7 +96,6 @@ public:
 
     void tryListen(juce::AudioBuffer<float>&);//这个是在做音色试听
     void tryListenTimeSig(juce::AudioBuffer<float>&);//这个是在做自定义拍号试听
-    // std::atomic<bool> isTryListenONClick{false};
 
     explicit metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts);
     ~metronomeMachineProcessor();
