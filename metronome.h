@@ -3,6 +3,7 @@
 #include "juce_audio_basics/juce_audio_basics.h"
 #include "juce_audio_processors/juce_audio_processors.h"
 #include "juce_core/juce_core.h"
+#include "juce_data_structures/juce_data_structures.h"
 #include "juce_events/juce_events.h"
 #include "juce_graphics/juce_graphics.h"
 #include "juce_gui_basics/juce_gui_basics.h"
@@ -101,6 +102,9 @@ public:
     ~metronomeMachineProcessor();
 
     std::atomic<bool> isReturnClicked{false};//是否点击了节拍器的返回按键，点击了的话更新拍号逻辑
+
+    void serial(juce::ValueTree&);
+    void antiSerial();
 };
 
 class metronomeMachineEditor; // 前向声明
@@ -157,7 +161,6 @@ class MetronomeSetupBlock : public juce::Component{//节拍器的设置界面
 private:
     juce::AudioProcessorValueTreeState& apvts;
     metronomeMachineProcessor& processor;//引用音频线程是为了试听功能
-    BeatBlock &mBeatBlock;//引用进度条是因为拍号改变会带动进度条的改变
 
     yTextButton returnButton{U("返回")};
 
@@ -189,12 +192,12 @@ public:
 
     void resized() override;
     yTextButton& getReturnButton(){return returnButton;}
-    void updateBeatBlockState();
+    yComboBox& getTimeSigBox(){return timeSigBox;}
     
     explicit MetronomeSetupBlock(
         juce::AudioProcessorValueTreeState& apvts,
-        metronomeMachineProcessor &,
-        BeatBlock &);
+        metronomeMachineProcessor &
+    );
     ~MetronomeSetupBlock() = default;
 
     void setDIYVisible();//设置diy区域的可见状态
@@ -238,6 +241,8 @@ public:
     void resetMetronome();
     explicit metronomeMachineEditor(metronomeMachineProcessor& p, juce::AudioProcessorValueTreeState& apvts);
     ~metronomeMachineEditor() = default;
+
+    void updateBeatBlockState();
 
 };
 

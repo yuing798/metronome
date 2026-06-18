@@ -36,6 +36,7 @@ using ComboBoxAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachmen
 static constexpr const char* TotalAppId{"TotalAppId"};
 static constexpr const char* UICacheId{"UICacheId"};
 static constexpr const char* AudioArrayId{"AudioArrayId"};//用来存储音频数组,因为数组不能直接交给APVTS管理
+static constexpr const char* DIYArrayId{"DIYArrayId"};
 
 //这个函数支持中文字符显示
 inline juce::String U(const char* str) {

@@ -8,6 +8,7 @@
 #include "juce_audio_processors_headless/juce_audio_processors_headless.h"
 #include "juce_core/juce_core.h"
 #include "juce_core/system/juce_PlatformDefs.h"
+#include "juce_data_structures/juce_data_structures.h"
 #include "juce_events/juce_events.h"
 #include "juce_graphics/juce_graphics.h"
 #include "juce_gui_basics/juce_gui_basics.h"
@@ -22,7 +23,7 @@
 #include "dspFilters.h"
 
 metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juce::AudioProcessorValueTreeState& apvts)
-    : apvts(apvts), processor(p), mBeatBlock(p), mMetronomeSetupBlock(apvts,p,this->mBeatBlock)
+    : apvts(apvts), processor(p), mBeatBlock(p), mMetronomeSetupBlock(apvts,p)
 {
     addAndMakeVisible(openCloseButton);
     addAndMakeVisible(bpmSlider);
@@ -60,7 +61,7 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
         setup(false);
         
         mMetronomeSetupBlock.myDIYArea.saveDIYVector();
-        mMetronomeSetupBlock.updateBeatBlockState();//改为返回时再更新主界面的beat数目
+        updateBeatBlockState();//改为返回时再更新主界面的beat数目
         processor.isReturnClicked.store(true);
     };//因为设置界面本质是节拍器主页面的子组件，二者不是平行状态，所以把返回按键放在主界面的构造函数中比较合适
 
@@ -81,6 +82,7 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
         MetronomePitchShifterId,
         pitchShiftSlider
     );
+    updateBeatBlockState();
 
 }
 
@@ -212,8 +214,8 @@ void BeatBlock::timerCallback(){
     repaint();
 }
 
-MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts,metronomeMachineProcessor& p,BeatBlock &b)
-    :apvts(apvts),processor(p),mBeatBlock(b),myDIYArea(p){
+MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apvts,metronomeMachineProcessor& p)
+    :apvts(apvts),processor(p),myDIYArea(p){
 
     addAndMakeVisible(stressLabel);
     addAndMakeVisible(stressComboBox);
@@ -287,8 +289,7 @@ MetronomeSetupBlock::MetronomeSetupBlock(juce::AudioProcessorValueTreeState& apv
         
         setDIYVisible();
     };
-    // std::cout << timeSigBox.getSelectedId();
-    updateBeatBlockState();
+
     setDIYVisible();
 
 }
@@ -301,8 +302,8 @@ void MetronomeSetupBlock::setDIYVisible(){
     }
 }
 
-void MetronomeSetupBlock::updateBeatBlockState(){
-    switch(timeSigBox.getSelectedId()){
+void metronomeMachineEditor::updateBeatBlockState(){
+    switch(mMetronomeSetupBlock.getTimeSigBox().getSelectedId()){
         case 1:
             mBeatBlock.getNumBeats() = 2;
             break;
@@ -316,7 +317,7 @@ void MetronomeSetupBlock::updateBeatBlockState(){
             mBeatBlock.getNumBeats() = 6;
             break;
         case 5:
-            mBeatBlock.getNumBeats() = static_cast<int>( myDIYArea.toneVector.size());
+            mBeatBlock.getNumBeats() = static_cast<int>( mMetronomeSetupBlock.myDIYArea.toneVector.size());
             break;
         default:
             break;
@@ -825,4 +826,10 @@ void metronomeMachineProcessor::updateTimeSigID(int id){
         default:
             break;
     }
+}
+
+void metronomeMachineProcessor::serial(juce::ValueTree& tree){
+    juce::MemoryBlock vectorBytes;
+    vectorBytes.append(diyVector.load()->data(), diyVector.load()->size() * sizeof(int));
+    tree.setProperty(DIYArrayId, vectorBytes, nullptr);
 }

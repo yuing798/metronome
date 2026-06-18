@@ -74,6 +74,7 @@ void AudioPluginAudioProcessor::getStateInformation (juce::MemoryBlock& destData
     appTree.appendChild(apvts.copyState(), nullptr);
     juce::ValueTree audioArrayTree(AudioArrayId);
     appTree.appendChild(audioArrayTree, nullptr);
+    mMetronomeMachineProcessor.serial(audioArrayTree);
 
     juce::MemoryOutputStream stream(destData,false);
     appTree.writeToStream(stream);
