@@ -13,8 +13,9 @@
 #include <string>
 #include <vector>
 #include "UISet.h"
+#include <signalsmith-stretch/signalsmith-stretch.h>
 
-//节拍器的遗留问题：1.试听功能未开发;2.音色包未做调整;3.未开发自定义拍号功能;4.未添加移调器
+//节拍器的遗留问题：;2.音色包未做调整;4.未添加移调器
 
 class metronomeMachineProcessor{
 
@@ -38,6 +39,8 @@ private:
     float volume{0.0f};
     float bypassGain{0.0f};
     float pitchShift{0.0f};
+
+    float currentPitchShift{0.0f};
 
     bool isPlayTone{true};
 
@@ -65,6 +68,9 @@ private:
     tryListenTimerInfo tryListenTimer[5];//防止有人连续快速点击出现爆音
     int tryListenTimerIndex{0};
 
+    signalsmith::stretch::SignalsmithStretch<float> pitchShifterStretch;
+    juce::AudioBuffer<float> pitchShiftedBuffer;
+
 public:
     std::vector<int> metronomeTimeSigVector;//节拍器拍号状态，比如四四拍就存储{2,0,1,0},八六拍就存储{2,0,0,1,0,0}
     std::atomic<std::shared_ptr<std::vector<int>>> diyVector;//将diy设置的toneVector进行通信
@@ -91,7 +97,8 @@ public:
     //将apvts控制的参数进行全局注册
     void syncParametersFromAPVTS();
     //在每个音频块中调用，将音频线程参数和apvts同步
-    void prepareToPlay(double targetSampleRate,int targetChannels);//音色文件的采样率和通道数都可能和实际音频流不同，需要根据实际音频流状态进行更新
+    void prepareToPlay(double targetSampleRate,int samplesPerBlock);
+    //音色文件的采样率和通道数都可能和实际音频流不同，需要根据实际音频流状态进行更新
     void produceMetronome(juce::AudioBuffer<float>& buffer);//音频线程调用，正式启用节拍器，返回一个增益值大小，直接加在原始音频流上面
 
     void tryListen(juce::AudioBuffer<float>&);//这个是在做音色试听
@@ -102,8 +109,8 @@ public:
 
     std::atomic<bool> isReturnClicked{false};//是否点击了节拍器的返回按键，点击了的话更新拍号逻辑
 
-    void serial(juce::ValueTree&);
-    void antiSerial(juce::ValueTree&);
+    void serial(juce::ValueTree&);//保存
+    void antiSerial(juce::ValueTree&);//加载
 };
 
 class metronomeMachineEditor; // 前向声明

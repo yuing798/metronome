@@ -48,7 +48,7 @@ void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     outputNumChannels = getTotalNumOutputChannels();
     mCurrentSampleRate = sampleRate;
 
-    mMetronomeMachineProcessor.prepareToPlay(sampleRate,outputNumChannels);
+    mMetronomeMachineProcessor.prepareToPlay(sampleRate,samplesPerBlock);
 }
 
 

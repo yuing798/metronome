@@ -15,6 +15,7 @@
 #include "mathFunc.h"
 #include "table.h"
 #include <JuceHeader.h>
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <memory>
@@ -417,7 +418,10 @@ DIYArea::DIYArea(metronomeMachineProcessor& p)
         repaint();
     };
     // processor.diyVector.store(std::make_shared<std::vector<int>>(toneVector));//在构造函数中先赋值，防止空指针崩溃
-    if(auto ptr = processor.diyVector.load()) toneVector = *ptr;
+    if(auto ptr = processor.diyVector.load()){
+        toneVector = *ptr;
+        numBeats = static_cast<int>(toneVector.size());
+    }
 }
 
 void DIYArea::resized(){
@@ -567,7 +571,7 @@ void metronomeMachineProcessor::createParameterLayout(std::vector<std::unique_pt
     parameters.push_back(std::make_unique<juce::AudioParameterFloat>(
         MetronomePitchShifterId,
         MetronomePitchShifterId,
-        juce::NormalisableRange<float>(-12.0f,12.0f,0.0f),
+        juce::NormalisableRange<float>(-12.0f,12.0f,0.5f),
         0.0f
     ));
 
@@ -603,7 +607,7 @@ void metronomeMachineProcessor::createParameterLayout(std::vector<std::unique_pt
     ));
 }
 
-void metronomeMachineProcessor::prepareToPlay(double targetSampleRate,int targetChannels){
+void metronomeMachineProcessor::prepareToPlay(double targetSampleRate,int samplesPerBlock){
 
     auto originSampleRate = presetTonesLibrary[0]->sampleRate;
     currentSampleRate = targetSampleRate;
@@ -627,6 +631,11 @@ void metronomeMachineProcessor::prepareToPlay(double targetSampleRate,int target
     timeSigID = apvts.getRawParameterValue(MetronomeTimeSigId)->load();
     updateTimeSigID(timeSigID);
 
+    int blockSamples = static_cast<int>(targetSampleRate  * 0.024);
+    int intervalSamples = blockSamples / 4;//窗函数的步长
+
+    pitchShifterStretch.configure(numChannels, blockSamples, intervalSamples);
+    pitchShiftedBuffer.setSize(numChannels, samplesPerBlock, false, true);
 }
 
 void metronomeMachineProcessor::resetMetronome(){
@@ -664,10 +673,12 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
 
     if(!isOpen.load()) return;
 
+
     for(int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++){
         float currentBpm = smoothedBpm.getNextValue();//现在的bpm大小
         float currentGainDB = smoothedGainDB.getNextValue();//现在的音量增益
         if(smoothedGainDB.isSmoothing()) currentGain = juce::Decibels::decibelsToGain(currentGainDB);//对数运算太伤cpu性能了
+        currentPitchShift = smoothedPitchShift.getNextValue();
 
         int currentBeatIndex = currentBeat.load();//现在在第几拍
         
@@ -714,6 +725,24 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
             atomicSamplesCount.store(samplesCount);//30Hz发送一次通信绘图请求
         }
         samplesCount++;
+    }
+
+    
+    pitchShifterStretch.setTransposeSemitones(currentPitchShift);
+
+    pitchShifterStretch.process(
+        buffer.getArrayOfReadPointers(), 
+        numSamples,
+        pitchShiftedBuffer.getArrayOfWritePointers(), 
+        numSamples
+    );
+
+    for(int ch = 0; ch < numChannels; ch++){
+        std::copy(
+            pitchShiftedBuffer.getReadPointer(ch),
+            pitchShiftedBuffer.getReadPointer(ch) + numSamples,
+            buffer.getWritePointer(ch)
+        );
     }
 }
 
