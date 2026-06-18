@@ -61,6 +61,7 @@ metronomeMachineEditor::metronomeMachineEditor(metronomeMachineProcessor& p, juc
         
         mMetronomeSetupBlock.myDIYArea.saveDIYVector();
         mMetronomeSetupBlock.updateBeatBlockState();//改为返回时再更新主界面的beat数目
+        processor.isReturnClicked.store(true);
     };//因为设置界面本质是节拍器主页面的子组件，二者不是平行状态，所以把返回按键放在主界面的构造函数中比较合适
 
     bpmAttachment = std::make_unique<SliderAttachment>(
@@ -387,7 +388,7 @@ DIYArea::DIYArea(metronomeMachineProcessor& p)
 
         buttons[i].onClick = [this,i](){
             toneVector[i] ++;
-            if(toneVector[i] > 2){//2代表重音，再网上就返回不发声对应的-1索引
+            if(toneVector[i] > 3){
                 toneVector[i] -= 4;
             }
         };
@@ -400,7 +401,7 @@ DIYArea::DIYArea(metronomeMachineProcessor& p)
             return;
         }
         numBeats++;
-        toneVector.push_back(-1);
+        toneVector.push_back(0);//新拍子默认为弱音
         resized();
         repaint();
     };
@@ -429,11 +430,6 @@ void DIYArea::resized(){
     auto beatLength = width * 1.0f / numBeats;
     beatRects.clear();
     for(int i = 0; i < numBeats; i++){
-
-        // auto eachBeatRect = DIYBeatBlock.removeFromLeft(beatLength).toFloat();
-        // eachBeatRect.removeFromLeft(3.0f);
-        // g.fillRect(eachBeatRect);
-        //把上面这段话注释掉的原因是removeFrom函数是破坏性的
 
         auto eachBeatRect = tempBeatBlock.removeFromLeft(beatLength).toFloat();
         eachBeatRect.removeFromLeft(3.0f);
@@ -477,7 +473,7 @@ void DIYArea::paint(juce::Graphics& g){
     if(beatRects.size() != static_cast<size_t>(numBeats)) return;//防止resized()还没被调用时越界崩溃
 
     for(int i = 0; i < numBeats; i++){
-        g.setColour(colorArray[toneVector[i] + 1]);//记住colorArray的索引从0开始，而toneVector[i]可以取值到-1
+        g.setColour(colorArray[toneVector[i]]);//记住colorArray的索引从0开始，而toneVector[i]可以取值到-1
         g.fillRect(beatRects[i]);
     }
 
@@ -681,7 +677,7 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
             currentBeat.store(currentBeatIndex);
 
             currentToneIndex = metronomeTimeSigVector[currentBeatIndex];
-            if(currentToneIndex != -1){
+            if(currentToneIndex != 3){
                 currentToneLength = toneVector[currentToneIndex]->buffer.getNumSamples();
             }else{
                 currentToneLength = 0;
@@ -698,7 +694,7 @@ void metronomeMachineProcessor::produceMetronome(juce::AudioBuffer<float>& buffe
         }
 
         float sample = 0.0f;
-        if(isPlayTone && (currentToneIndex!= -1)){//-1代表不发声
+        if(isPlayTone && (currentToneIndex!= 3)){//3代表不发声
             auto* toneData = toneVector[currentToneIndex]->buffer.getReadPointer(0);
             sample = toneData[sampleReadIndex];
             sampleReadIndex++;
@@ -795,6 +791,10 @@ void metronomeMachineProcessor::syncParametersFromAPVTS(){
         updateTimeSigID(nowTimeSigID);
         timeSigID = nowTimeSigID;
     }
+    if(isReturnClicked.load()){
+        isReturnClicked.store(false);
+        updateTimeSigID(timeSigID);
+    }
         
 }
 
@@ -818,6 +818,7 @@ void metronomeMachineProcessor::updateTimeSigID(int id){
             metronomeTimeSigVector = {2,0,0,1,0,0};
             break;
         case 4:
+            if(!diyVector.load()) break;//空指针保护
             metronomeTimeSigVector = *diyVector.load();
             break;
 

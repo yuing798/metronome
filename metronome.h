@@ -99,6 +99,8 @@ public:
 
     explicit metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts);
     ~metronomeMachineProcessor();
+
+    std::atomic<bool> isReturnClicked{false};//是否点击了节拍器的返回按键，点击了的话更新拍号逻辑
 };
 
 class metronomeMachineEditor; // 前向声明
@@ -128,8 +130,7 @@ class DIYArea : public juce::Component{//这地方是试听专用区域，不提
 private:
     metronomeMachineProcessor& processor;
 
-    std::array<juce::Colour, 4> colorArray{ycolor.midGrey,juce::Colours::green,juce::Colours::orange,juce::Colours::red};
-    //注意这边索引从0开始，而不发声应该索引从-1开始
+    std::array<juce::Colour, 4> colorArray{juce::Colours::green,juce::Colours::orange,juce::Colours::red,ycolor.midGrey};
 
     PlayStopButton mPlayStopButton;
     plusAndMinusButton mPlusAndMinusButton;
@@ -143,7 +144,7 @@ private:
     juce::Rectangle<int> DIYBeatBlock;
 
 public:
-    std::vector<int> toneVector{0,0,0,0};//储存音色索引，2为红色，代表强拍，-1为灰色，代表不发声
+    std::vector<int> toneVector{0,0,0,0};//储存音色索引，2为红色，代表强拍，3为灰色，代表不发声
     void resized() override;
     void paint(juce::Graphics& g) override;
     explicit DIYArea(metronomeMachineProcessor&);
