@@ -102,7 +102,6 @@ public:
     void produceMetronome(juce::AudioBuffer<float>& buffer);//音频线程调用，正式启用节拍器，返回一个增益值大小，直接加在原始音频流上面
 
     void tryListen(juce::AudioBuffer<float>&);//这个是在做音色试听
-    void tryListenTimeSig(juce::AudioBuffer<float>&);//这个是在做自定义拍号试听
 
     explicit metronomeMachineProcessor(juce::AudioProcessorValueTreeState& apvts);
     ~metronomeMachineProcessor();
@@ -141,7 +140,6 @@ private:
 
     std::array<juce::Colour, 4> colorArray{juce::Colours::green,juce::Colours::orange,juce::Colours::red,ycolor.midGrey};
 
-    PlayStopButton mPlayStopButton;
     plusAndMinusButton mPlusAndMinusButton;
         
     std::vector<juce::Rectangle<float>> beatRects;//存储每个拍子对应的矩形位置

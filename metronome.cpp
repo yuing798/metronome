@@ -382,7 +382,6 @@ void MetronomeSetupBlock::resized(){
 }
 DIYArea::DIYArea(metronomeMachineProcessor& p)
     :processor(p){
-    addAndMakeVisible(mPlayStopButton);
     addAndMakeVisible(mPlusAndMinusButton.yPlusButton);
     addAndMakeVisible(mPlusAndMinusButton.yMinusButton);
     addAndMakeVisible(tipButton);
@@ -451,7 +450,6 @@ void DIYArea::resized(){
 
     auto buttonHeight = local.getHeight();
     float x1_3 = width * 0.33333f;//三分之一的位置放置减号
-    float x1_2 = width * 0.5f;//二分之一的位置放置播放按钮
     float x2_3 = width * 0.66667f;//三分之二的位置放置加号
 
     mPlusAndMinusButton.yMinusButton.setBounds(
@@ -462,12 +460,6 @@ void DIYArea::resized(){
     );
     mPlusAndMinusButton.yPlusButton.setBounds(
         local.getX() + x2_3 - buttonHeight * 0.5f,
-        local.getY(),
-        buttonHeight,
-        buttonHeight
-    );
-    mPlayStopButton.setBounds(
-        local.getX() + x1_2 - buttonHeight * 0.5f,
         local.getY(),
         buttonHeight,
         buttonHeight
@@ -793,10 +785,6 @@ void metronomeMachineProcessor::tryListen(juce::AudioBuffer<float>& buffer){
             channelData[sampleIndex] += gain;
         }
     }
-}
-
-void metronomeMachineProcessor::tryListenTimeSig(juce::AudioBuffer<float>& buffer){
-
 }
 
 void metronomeMachineProcessor::syncParametersFromAPVTS(){
