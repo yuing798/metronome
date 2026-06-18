@@ -67,7 +67,7 @@ void AudioPluginAudioProcessor::releaseResources()
 
 }
 
-//序列化
+//代码变量——》二进制:序列化:保存
 void AudioPluginAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     juce::ValueTree appTree(TotalAppId);//总根节点
@@ -80,7 +80,7 @@ void AudioPluginAudioProcessor::getStateInformation (juce::MemoryBlock& destData
     appTree.writeToStream(stream);
 }
 
-//反序列化
+//二进制——》代码变量:反序列化:加载
 void AudioPluginAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
         
@@ -97,7 +97,7 @@ void AudioPluginAudioProcessor::setStateInformation (const void* data, int sizeI
 
         auto audioArrayTree = appTree.getChildWithName(AudioArrayId);
         if(audioArrayTree.isValid()){
-
+            mMetronomeMachineProcessor.antiSerial(audioArrayTree);
         }
     }
 }

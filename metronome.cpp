@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include "dspFilters.h"
 
@@ -489,6 +490,8 @@ metronomeMachineProcessor::metronomeMachineProcessor(juce::AudioProcessorValueTr
     apvts(apvts)
 {
     registerAudioFile();
+    if(!diyVector.load())
+        diyVector.store(std::make_shared<std::vector<int>>(std::vector<int>{0,0,0,0}));
 }
 metronomeMachineProcessor::~metronomeMachineProcessor(){
 
@@ -832,4 +835,16 @@ void metronomeMachineProcessor::serial(juce::ValueTree& tree){
     juce::MemoryBlock vectorBytes;
     vectorBytes.append(diyVector.load()->data(), diyVector.load()->size() * sizeof(int));
     tree.setProperty(DIYArrayId, vectorBytes, nullptr);
+}
+
+void metronomeMachineProcessor::antiSerial(juce::ValueTree& tree){
+    if(tree.hasProperty(DIYArrayId)){
+        auto vectorBytes = tree.getProperty(DIYArrayId).getBinaryData();
+        auto totalInts = vectorBytes->getSize() / sizeof(int);
+        std::vector<int> mVector;
+        mVector.resize(totalInts);
+        vectorBytes->copyTo(mVector.data(), 0, vectorBytes->getSize());
+        diyVector.store(std::make_shared<std::vector<int>>(std::move(mVector)));
+
+    }
 }

@@ -62,9 +62,8 @@ private:
         bool isPlay{false};
     };
 
-    tryListenTimerInfo tryListenTimer[5];
+    tryListenTimerInfo tryListenTimer[5];//防止有人连续快速点击出现爆音
     int tryListenTimerIndex{0};
-    //分配5的内存是为了防止某些傻逼拿震动棒充当连点器，导致爆音后又来找我问题
 
 public:
     std::vector<int> metronomeTimeSigVector;//节拍器拍号状态，比如四四拍就存储{2,0,1,0},八六拍就存储{2,0,0,1,0,0}
@@ -104,7 +103,7 @@ public:
     std::atomic<bool> isReturnClicked{false};//是否点击了节拍器的返回按键，点击了的话更新拍号逻辑
 
     void serial(juce::ValueTree&);
-    void antiSerial();
+    void antiSerial(juce::ValueTree&);
 };
 
 class metronomeMachineEditor; // 前向声明
@@ -116,7 +115,6 @@ private:
 
     metronomeMachineProcessor& processor;
     float brightness{1.0f};//拍子颜色的亮度,1.0表示和原始亮度相同
-
     
 public:
     int& getNumBeats(){return numBeats;}
@@ -138,8 +136,7 @@ private:
 
     PlayStopButton mPlayStopButton;
     plusAndMinusButton mPlusAndMinusButton;
-    
-    
+        
     std::vector<juce::Rectangle<float>> beatRects;//存储每个拍子对应的矩形位置
     std::array<noneButton,16> buttons;
 
@@ -183,10 +180,6 @@ private:
     std::unique_ptr<ComboBoxAttachment> lightAttachment;
     std::unique_ptr<ComboBoxAttachment> timeSigAttachment;
 
-    // BeatBlock beatBlock4DIY;//DIY拍号区域
-    //注释掉的原因是除了进度条还要开始播放按钮
-
-    
 public:
     DIYArea myDIYArea;
 
@@ -202,8 +195,6 @@ public:
 
     void setDIYVisible();//设置diy区域的可见状态
 };
-
-
 
 class metronomeMachineEditor : public juce::Component
 {
