@@ -416,7 +416,8 @@ DIYArea::DIYArea(metronomeMachineProcessor& p)
         resized();
         repaint();
     };
-    processor.diyVector.store(std::make_shared<std::vector<int>>(toneVector));//在构造函数中先赋值，防止空指针崩溃
+    // processor.diyVector.store(std::make_shared<std::vector<int>>(toneVector));//在构造函数中先赋值，防止空指针崩溃
+    if(auto ptr = processor.diyVector.load()) toneVector = *ptr;
 }
 
 void DIYArea::resized(){
@@ -833,7 +834,8 @@ void metronomeMachineProcessor::updateTimeSigID(int id){
 
 void metronomeMachineProcessor::serial(juce::ValueTree& tree){
     juce::MemoryBlock vectorBytes;
-    vectorBytes.append(diyVector.load()->data(), diyVector.load()->size() * sizeof(int));
+    auto vec = diyVector.load();
+    vectorBytes.append(vec->data(), vec->size() * sizeof(int));
     tree.setProperty(DIYArrayId, vectorBytes, nullptr);
 }
 
